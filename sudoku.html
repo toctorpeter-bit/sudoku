@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Sudoku Zen - Naked Pairs & Triples</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f5;
+            --container-bg: #ffffff;
+            --text-color: #333333;
+            --grid-border: #000000;
+            --cell-border: #cccccc;
+            --fixed-bg: #e0e0e0;
+            --fixed-text: #222222;
+            --selected-bg: #2196F3;
+            --btn-bg: #ffffff;
+            --btn-text: #333333;
+            --note-color: #757575;
+            --note-selected: #ffffff;
+            --note-highlight-bg: #bbdefb;
+            --note-highlight-text: #0d47a1;
+            --shadow: rgba(0,0,0,0.1);
+            --grid: min(calc(100vw - 20px), 500px);   /* la grille occupe toute la largeur de l'écran */
+            --cell: calc(var(--grid) / 9);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #121212;
+                --container-bg: #1e1e1e;
+                --text-color: #e0e0e0;
+                --grid-border: #ffffff;
+                --cell-border: #444444;
+                --fixed-bg: #333333;
+                --fixed-text: #ffffff;
+                --selected-bg: #1565C0;
+                --btn-bg: #2d2d2d;
+                --btn-text: #ffffff;
+                --note-color: #aaaaaa;
+                --note-selected: #ffffff;
+                --note-highlight-bg: #0d47a1;
+                --note-highlight-text: #bbdefb;
+                --shadow: rgba(0,0,0,0.4);
+            }
+        }
+
+        body { font-family: sans-serif; text-align: center; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 10px; user-select: none; -webkit-touch-callout: none; }
+        .container { width: var(--grid); margin: 0 auto; }
+        #time { font-weight: bold; background: #333; color: #fff; padding: 4px 12px; border-radius: 20px; float: right; }
+        
+        table { border-collapse: collapse; margin: 10px auto; border: 2px solid var(--grid-border); background: var(--container-bg); table-layout: fixed; width: var(--grid); box-sizing: border-box; }
+        #sudokuTable { touch-action: none; }
+        td { padding: 0; border: 1px solid var(--cell-border); height: var(--cell); }
+        
+        td:nth-child(3n) { border-right: 2px solid var(--grid-border); }
+        td:nth-child(9n) { border-right: 1px solid var(--cell-border); }
+        tr:nth-child(3n) td { border-bottom: 2px solid var(--grid-border); }
+        tr:nth-child(9n) td { border-bottom: 1px solid var(--cell-border); }
+
+        .cell { width: 100%; height: 100%; min-height: calc(var(--cell) - 3px); display: flex; align-items: center; justify-content: center; font-size: calc(var(--cell) * 0.64); font-weight: bold; position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .fixed { background: var(--fixed-bg) !important; color: var(--fixed-text); }
+        .selected { background: var(--selected-bg) !important; z-index: 5; color: #ffffff !important; }
+        .selected .notes-grid { color: var(--note-selected) !important; font-weight: bold; }
+        
+        .error-red { color: #ff5252 !important; }
+        /* Chiffre sans doublon visible, mais différent de la solution */
+        .error-wrong { color: #ef6c00 !important; text-decoration: underline wavy; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+        @media (prefers-color-scheme: dark) { .error-wrong { color: #ffa726 !important; } }
+        #time.penalty { animation: penaltyFlash 1.2s ease-out; }
+        @keyframes penaltyFlash { 0%, 60% { background: #ef6c00; } 100% { background: #333; } }
+        
+        .notes-grid { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); font-size: calc(var(--cell) * 0.3); pointer-events: none; color: var(--note-color); z-index: 2; }
+        .notes-grid span { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+        
+        .val-display { position: relative; z-index: 3; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+
+        /* Animation lorsqu'une ligne, une colonne ou un bloc est complété */
+        .cell::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #4CAF50; opacity: 0; pointer-events: none; z-index: 4; }
+        .cell.unit-done::after { animation: unitFlash 2s ease-in-out var(--delay, 0ms) both; }
+        @keyframes unitFlash {
+            0%   { opacity: 0; }
+            20%  { opacity: 0.6; }
+            45%  { opacity: 0.15; }
+            70%  { opacity: 0.6; }
+            100% { opacity: 0; }
+        }
+
+        .note-highlight { color: #e65100; font-weight: 900; }
+        .selected .note-highlight { color: #ffcc80; }
+        @media (prefers-color-scheme: dark) { .note-highlight { color: #ffa726; } }
+
+        /* Sélecteur de niveau : contrôle segmenté pleine largeur */
+        .top-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .top-row #time { float: none; flex: none; }
+        .level-seg { flex: 1; display: flex; border: 1px solid var(--cell-border); border-radius: 10px; overflow: hidden; box-shadow: 0 2px 4px var(--shadow); }
+        .level-seg button { flex: 1; height: 28px; padding: 0 2px; border: none; border-right: 1px solid var(--cell-border); background: var(--btn-bg); color: var(--btn-text); font-size: 11px; font-weight: bold; }
+        .level-seg button:last-child { border-right: none; }
+        .level-seg button.btn-active { border-color: transparent !important; }
+
+        .top-btns { margin-bottom: 10px; display: flex; gap: 4px; flex-wrap: wrap; }
+        .top-btns button { flex: 1; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--cell-border); background: var(--btn-bg); color: var(--btn-text); font-weight: bold; font-size: 11px; min-width: 50px; }
+        
+        /* Pulsation du chiffre sélectionné : bouton du pavé + même chiffre dans la grille */
+        .controls button.num-pop { animation: numPop 0.35s ease-out; }
+        @keyframes numPop { 0% { transform: scale(1); } 40% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        .cell.num-pulse { animation: cellPulse 0.4s ease-out; }
+        @keyframes cellPulse { 0% { transform: scale(1); z-index: 6; } 40% { transform: scale(1.25); z-index: 6; } 100% { transform: scale(1); z-index: 6; } }
+
+        #viewBtn.view-on { background: #ff9800; color: #fff; border-color: #e65100; }
+        .cell.num-view { color: #e65100; }
+        @media (prefers-color-scheme: dark) { .cell.num-view { color: #ffa726; } }
+        .btn-active { background: #4CAF50 !important; color: white !important; border-color: #2e7d32 !important; }
+
+        .controls { margin-top: 15px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: var(--grid); margin-left: auto; margin-right: auto; }
+        .controls button { height: 55px; border-radius: 12px; border: 1px solid var(--cell-border); background: var(--btn-bg); color: var(--btn-text); font-size: 24px; font-weight: bold; box-shadow: 0 2px 4px var(--shadow); transition: opacity 0.2s; }
+        .btn-undo { background: #e0f7fa !important; color: #006064 !important; font-size: 22px !important; }
+        
+        .completed-btn {
+            visibility: hidden;
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        #wait-msg { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); z-index: 200; }
+        .wait-box { background: var(--container-bg); color: var(--btn-text); padding: 22px 28px; border-radius: 16px; text-align: center; font-weight: bold; font-size: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); max-width: 80%; }
+        .wait-box small { font-weight: normal; font-size: 13px; opacity: 0.8; }
+        .wait-spinner { width: 36px; height: 36px; margin: 0 auto 12px; border: 4px solid var(--cell-border); border-top-color: #4CAF50; border-radius: 50%; animation: waitSpin 0.9s linear infinite; }
+        @keyframes waitSpin { to { transform: rotate(360deg); } }
+        #log-msg { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; align-items: center; justify-content: center; background: rgba(0,0,0,0.45); z-index: 200; }
+        .log-box { width: 80%; max-width: 360px; padding: 16px; }
+        #log-body { max-height: 60vh; overflow-y: auto; margin: 10px 0; }
+        .log-table { width: 100%; margin: 0; font-size: 13px; }
+        .log-table td, .log-table th { height: auto; padding: 5px 2px; border: 1px solid var(--cell-border); }
+        .log-box button { padding: 8px 20px; border-radius: 8px; border: 1px solid var(--cell-border); background: var(--btn-bg); color: var(--btn-text); font-weight: bold; }
+        .num-btn { touch-action: manipulation; -webkit-user-select: none; }
+        .ghost { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); font-size: calc(var(--cell) * 0.3); line-height: 1; pointer-events: none; z-index: 6; animation: ghostGrow 0.5s linear forwards; }
+        @keyframes ghostGrow { 0%, 30% { left: var(--x); top: var(--y); font-size: calc(var(--cell) * 0.3); } 100% { left: 50%; top: 50%; font-size: calc(var(--cell) * 0.64); } }
+        .link-chain { stroke-dasharray: 1; animation: drawLink 1.5s ease-out both; }
+        @keyframes drawLink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+        .link-seen { opacity: 0; animation: showLink 0.5s ease-in 1.5s forwards; }
+        @keyframes showLink { to { opacity: 1; } }
+        .controls button.armed-digit { background: var(--selected-bg); color: #fff; border: 3px solid #90caf9; }
+        .controls button.armed-note { border: 3px dashed var(--selected-bg); }
+        .notes-grid span.removing { color: #ff9800; font-weight: 900; animation: removeNote 2s ease-in forwards; }
+        @keyframes removeNote { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.7); opacity: 1; } 100% { transform: scale(0.2); opacity: 0; } }
+        .top-btns.help-btns { display: grid; grid-template-columns: repeat(5, 1fr); }
+        #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 150; }
+        #toast.show { opacity: 1; }
+        #win-msg { display: none; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 80%; background: rgba(46, 125, 50, 0.95); color: white; padding: 20px 40px; border-radius: 15px; font-size: 24px; font-weight: bold; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+    </style>
+</head>
+<body>
+
+    <div id="wait-msg"><div class="wait-box"><div class="wait-spinner"></div><div id="wait-text"></div></div></div>
+    <div id="toast"></div>
+    <div id="log-msg"><div class="wait-box log-box"><div>Journal Extrême</div><small id="log-current"></small><div id="log-body"></div><button onclick="closeLog()">Fermer</button></div></div>
+    
+
+    <div class="container">
+        <div class="top-row">
+            <div class="level-seg">
+                <button id="lvl-1" onclick="initNewGame(40)">Facile</button>
+                <button id="lvl-2" onclick="initNewGame(32)">Moyen</button>
+                <button id="lvl-3" onclick="initNewGame(24)">Difficile</button>
+                <button id="lvl-4" onclick="initNewGame(22)">Expert</button>
+                <button id="lvl-5" onclick="initNewGame(17)">Extrême</button>
+            </div>
+            <span id="time">00:00</span>
+        </div>
+
+        <table id="sudokuTable"></table>
+
+        <div class="top-btns help-btns">
+            <button id="mode-auto" class="mode-btn" onclick="setMode('auto')">Auto</button>
+            <button id="nakedPairBtn" onclick="toggleNakedPair()">Paire nue</button>
+            <button id="nakedTripleBtn" onclick="toggleNakedTriple()">Triplet nu</button>
+            <button id="pointingBtn" onclick="togglePointing()" title="Paires et triplets pointants">Pointants</button>
+            <button id="xwingBtn" onclick="toggleXWing()">X-Wing</button>
+            <button id="xyBtn" onclick="toggleXY()">XY-Wing</button>
+            <button id="remoteBtn" onclick="toggleRemote()">Chaînes paires</button>
+            <button onclick="openLog()">Journal</button>
+            <button id="viewBtn" onclick="viewOnly()" title="Désélectionner pour visualiser un chiffre">👁 Voir</button>
+        </div>
+
+        <div class="controls" style="margin-top: 10px;">
+            <button id="btn-1" class="num-btn" data-n="1">1</button>
+            <button id="btn-2" class="num-btn" data-n="2">2</button>
+            <button id="btn-3" class="num-btn" data-n="3">3</button>
+            <button id="btn-4" class="num-btn" data-n="4">4</button>
+            <button id="btn-5" class="num-btn" data-n="5">5</button>
+            <button id="btn-6" class="num-btn" data-n="6">6</button>
+            <button id="btn-7" class="num-btn" data-n="7">7</button>
+            <button id="btn-8" class="num-btn" data-n="8">8</button>
+            <button id="btn-9" class="num-btn" data-n="9">9</button>
+            <button class="btn-undo" onclick="undoMove()" title="Retour en arrière">↶</button>
+        </div>
+
+        <div id="win-msg">Félicitations ! Réussite ✨</div>
+    </div>
+
+
+
+<script>
+    var selectedCell = null, selectedCells = [], sec = 0, currentDiff = 40, timer = null, currentSol = [];
+    var nakedPairActive = false;
+    var nakedTripleActive = false;
+    var lastSelectedNum = null;
+    var viewMode = false;        // mode Voir : activé / désactivé uniquement par le bouton (ou désactivé en sélectionnant une cellule)
+    var historyStack = [];
+    var inputMode = 'notes';      // 'digit' = chiffre seul, 'notes' = saisie des candidats, 'auto' = candidats automatiques
+    var manualNotes = [];        // candidats saisis à la main : manualNotes[r][c][n] = true/false
+
+    function resetManualNotes() {
+        manualNotes = [];
+        for (var r = 0; r < 9; r++) {
+            manualNotes[r] = [];
+            for (var c = 0; c < 9; c++) manualNotes[r][c] = [false,false,false,false,false,false,false,false,false,false];
+        }
+    }
+    resetManualNotes();
+
+    // Recopie les candidats actuellement affichés (mode auto) dans les candidats saisis
+    function copyAutoNotesToManual() {
+        clearChainDrawing(); // ne pas recopier les candidats en cours de retrait
+        for (var r = 0; r < 9; r++) {
+            for (var c = 0; c < 9; c++) {
+                var cell = document.getElementById('c-' + r + '-' + c);
+                var nG = cell ? cell.querySelector('.notes-grid') : null;
+                for (var n = 1; n <= 9; n++) {
+                    manualNotes[r][c][n] = !!(nG && nG.children[n-1] && nG.children[n-1].innerHTML !== "");
+                }
+            }
+        }
+    }
+
+    function setMode(m) {
+        // Nouvelle pression sur Auto déjà actif : on efface tous les candidats et on passe en mode Chiffre
+        if (m !== 'auto') m = 'notes';
+        var clearAll = (m === 'auto' && inputMode === 'auto');
+        if (clearAll) m = 'notes';
+        else if (inputMode === 'auto' && m !== 'auto') copyAutoNotesToManual();
+        inputMode = m;
+        if (clearAll) resetManualNotes();
+        document.getElementById('mode-auto').className = (m === 'auto') ? 'btn-active' : '';
+        // Les options Paire nue / Triplet nu n'agissent que sur les candidats automatiques
+        var dim = (m === 'auto') ? '' : '0.45';
+        document.getElementById('nakedPairBtn').style.opacity = dim;
+        document.getElementById('nakedTripleBtn').style.opacity = dim;
+        document.getElementById('remoteBtn').style.opacity = dim;
+        document.getElementById('pointingBtn').style.opacity = dim;
+        document.getElementById('xwingBtn').style.opacity = dim;
+        document.getElementById('xyBtn').style.opacity = dim;
+        clearChainDrawing();
+        updateAllNotes();
+    }
+
+    function updateLevelButtons(d) {
+        document.getElementById('lvl-1').className = (d === 40) ? 'btn-active' : '';
+        document.getElementById('lvl-2').className = (d === 32) ? 'btn-active' : '';
+        document.getElementById('lvl-3').className = (d === 24) ? 'btn-active' : '';
+        document.getElementById('lvl-4').className = (d === 22) ? 'btn-active' : '';
+        document.getElementById('lvl-5').className = (d === 17) ? 'btn-active' : '';
+    }
+
+    function toggleNakedPair() {
+        nakedPairActive = !nakedPairActive;
+        var btn = document.getElementById('nakedPairBtn');
+        btn.className = nakedPairActive ? "btn-active" : "";
+        updateAllNotes();
+        clearChainDrawing();
+        if (nakedPairActive && inputMode === 'auto') {
+            if (lastPairs.length) showChains(lastPairs);
+            else showToast('Aucune paire utile pour le moment');
+        }
+    }
+
+    function toggleNakedTriple() {
+        nakedTripleActive = !nakedTripleActive;
+        var btn = document.getElementById('nakedTripleBtn');
+        btn.className = nakedTripleActive ? "btn-active" : "";
+        updateAllNotes();
+        clearChainDrawing();
+        if (nakedTripleActive && inputMode === 'auto') {
+            if (lastTriples.length) showChains(lastTriples);
+            else showToast('Aucun triplet utile pour le moment');
+        }
+    }
+
+    // --- Chaînes de paires distantes (Remote Pairs) ---
+    var remoteActive = false, lastChains = [], chainTimers = [];
+    var lastPairs = [], lastTriples = [];
+
+    function sees(a, b) {
+        var ra = Math.floor(a / 9), ca = a % 9, rb = Math.floor(b / 9), cb = b % 9;
+        return a !== b && (ra === rb || ca === cb || (Math.floor(ra / 3) === Math.floor(rb / 3) && Math.floor(ca / 3) === Math.floor(cb / 3)));
+    }
+
+    // Retire les candidats éliminés de gridNotes et retourne les chaînes utilisées
+    function applyRemotePairs(gridNotes) {
+        var chains = [], groups = {}, i;
+        var notes = function(x) { return gridNotes[Math.floor(x / 9)][x % 9]; };
+        for (i = 0; i < 81; i++) if (notes(i).length === 2) (groups[notes(i).join('')] = groups[notes(i).join('')] || []).push(i);
+        Object.keys(groups).forEach(function(key) {
+            var cells = groups[key], pair = key.split('').map(Number), paths = [], bad = {};
+            cells.forEach(function(start) { // parcours en largeur : plus courts chemins depuis chaque case
+                var path = {}, queue = [start];
+                path[start] = [start];
+                for (var q = 0; q < queue.length; q++) {
+                    var x = queue[q];
+                    cells.forEach(function(y) {
+                        if (!sees(x, y)) return;
+                        if (!path[y]) { path[y] = path[x].concat(y); queue.push(y); }
+                        else if (path[y].length % 2 === path[x].length % 2) bad[start] = true; // boucle impaire : grille incohérente
+                    });
+                }
+                queue.forEach(function(end) {
+                    // nombre pair de cases (au moins 4) : les deux extrémités sont forcément différentes
+                    if (start < end && path[end].length >= 4 && path[end].length % 2 === 0) paths.push(path[end]);
+                });
+            });
+            paths.sort(function(a, b) { return a.length - b.length; });
+            paths.forEach(function(p) {
+                if (bad[p[0]]) return;
+                var targets = [], removed = [];
+                for (var t = 0; t < 81; t++) {
+                    if (cells.indexOf(t) !== -1 || !sees(t, p[0]) || !sees(t, p[p.length - 1])) continue;
+                    if (notes(t).indexOf(pair[0]) === -1 && notes(t).indexOf(pair[1]) === -1) continue;
+                    removed.push(notes(t).filter(function(v) { return pair.indexOf(v) !== -1; }));
+                    gridNotes[Math.floor(t / 9)][t % 9] = notes(t).filter(function(v) { return pair.indexOf(v) === -1; });
+                    targets.push(t);
+                }
+                if (targets.length) chains.push({ pair: pair, path: p, targets: targets, removed: removed });
+            });
+        });
+        return chains;
+    }
+
+    var pendingSpans = []; // candidats encore affichés en attendant leur retrait animé
+
+    function noteSpan(x, v) {
+        return document.getElementById('c-' + Math.floor(x / 9) + '-' + (x % 9)).querySelector('.notes-grid').children[v - 1];
+    }
+
+    function dropSpan(span) {
+        span.innerHTML = '';
+        span.className = '';
+    }
+
+    function clearChainDrawing() {
+        pendingSpans.forEach(dropSpan);
+        pendingSpans = [];
+        chainTimers.forEach(clearTimeout);
+        chainTimers = [];
+        var old = document.getElementById('chainSvg');
+        if (old) old.remove();
+    }
+
+    function drawChain(ch) {
+        var old = document.getElementById('chainSvg');
+        if (old) old.remove();
+        var box = document.getElementById('sudokuTable').getBoundingClientRect();
+        var ns = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(ns, 'svg');
+        svg.id = 'chainSvg';
+        svg.style.cssText = 'position:absolute;pointer-events:none;z-index:50;left:' + (box.left + window.scrollX) + 'px;top:' + (box.top + window.scrollY) + 'px;width:' + box.width + 'px;height:' + box.height + 'px';
+        var rect = function(x) { return document.getElementById('c-' + Math.floor(x / 9) + '-' + (x % 9)).getBoundingClientRect(); };
+        var mid = function(x) { var b = rect(x); return (b.left - box.left + b.width / 2) + ',' + (b.top - box.top + b.height / 2); };
+        function add(tag, attrs) {
+            var el = document.createElementNS(ns, tag);
+            for (var k in attrs) el.setAttribute(k, attrs[k]);
+            svg.appendChild(el);
+        }
+        function tint(x, color) {
+            var b = rect(x);
+            add('rect', { x: b.left - box.left, y: b.top - box.top, width: b.width, height: b.height, fill: color, opacity: 0.35 });
+        }
+        // Zone d'impact : la ligne, la colonne ou le bloc concerné, encadré en jaune
+        var zones = ch.zones;
+        if (!zones) { // chaîne : unités par lesquelles les extrémités voient les cases éliminées
+            var found = {};
+            ch.targets.forEach(function(t) {
+                [ch.path[0], ch.path[ch.path.length - 1]].forEach(function(e) {
+                    var u = LOGIC_UNITS.filter(function(cells) { return cells.indexOf(t) !== -1 && cells.indexOf(e) !== -1; })[0];
+                    found[u.join()] = u;
+                });
+            });
+            zones = Object.keys(found).map(function(k) { return found[k]; });
+        }
+        zones.forEach(function(cells) {
+            var boxes = cells.map(rect);
+            var left = Math.min.apply(null, boxes.map(function(b) { return b.left; }));
+            var top = Math.min.apply(null, boxes.map(function(b) { return b.top; }));
+            var right = Math.max.apply(null, boxes.map(function(b) { return b.right; }));
+            var bottom = Math.max.apply(null, boxes.map(function(b) { return b.bottom; }));
+            add('rect', { x: left - box.left, y: top - box.top, width: right - left, height: bottom - top, rx: 4, fill: 'none', stroke: '#ffd600', 'stroke-width': 2 });
+        });
+        ch.path.forEach(function(x) { tint(x, '#2196F3'); });
+        ch.targets.forEach(function(x) {
+            tint(x, '#ff9800');
+            var ends = [ch.path[0], ch.path[ch.path.length - 1]];
+            if (ch.naked) { // groupe nu : un seul lien, depuis la case du groupe la plus proche
+                var dist = function(e) { var p = mid(e).split(','), q = mid(x).split(','); return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+                ends = [ch.path.slice().sort(function(a, b) { return dist(a) - dist(b); })[0]];
+            }
+            ends.forEach(function(e) {
+                add('polyline', { points: mid(e) + ' ' + mid(x), fill: 'none', stroke: '#ff9800', 'stroke-width': 3, 'stroke-dasharray': '7 5', 'class': 'link-seen' });
+            });
+        });
+        add('polyline', { points: (ch.closed || (ch.path.length === 3 && ch.naked) ? ch.path.concat(ch.path[0]) : ch.path).map(mid).join(' '), fill: 'none', stroke: '#2196F3', 'stroke-width': 4, 'stroke-linejoin': 'round', pathLength: 1, 'class': 'link-chain' });
+        document.body.appendChild(svg);
+    }
+
+    function showChains(chains) {
+        clearChainDrawing();
+        chains.forEach(function(ch, i) {
+            // Candidats visibles pendant le tracé, retirés pendant la 2e partie
+            if (ch.removed) {
+                var spans = [];
+                ch.targets.forEach(function(x, k) {
+                    ch.removed[k].forEach(function(v) {
+                        var span = noteSpan(x, v);
+                        span.innerHTML = v;
+                        spans.push(span);
+                        pendingSpans.push(span);
+                    });
+                });
+                chainTimers.push(setTimeout(function() {
+                    spans.forEach(function(span) { span.className = 'removing'; });
+                }, i * 4000 + 1500));
+                chainTimers.push(setTimeout(function() { spans.forEach(dropSpan); }, i * 4000 + 3500));
+            }
+            chainTimers.push(setTimeout(function() {
+                drawChain(ch);
+                showToast((ch.label || 'Chaîne ' + ch.pair.join('/')) + ' (' + (i + 1) + ' sur ' + chains.length + ')');
+            }, i * 4000));
+        });
+        chainTimers.push(setTimeout(clearChainDrawing, chains.length * 4000));
+    }
+
+    function toggleRemote() {
+        if (inputMode !== 'auto') { showToast('Activez d\u2019abord le mode Auto'); return; }
+        remoteActive = !remoteActive;
+        document.getElementById('remoteBtn').className = remoteActive ? 'btn-active' : '';
+        clearChainDrawing();
+        updateAllNotes();
+        if (!remoteActive) return;
+        if (lastChains.length) showChains(lastChains);
+        else showToast('Aucune chaîne utile pour le moment');
+    }
+
+    // --- Paires et triplets pointants ---
+    var pointingActive = false, lastPointing = [];
+
+    // Dans un bloc, si un chiffre n'est possible que sur une même ligne ou colonne,
+    // on le retire du reste de cette ligne ou colonne
+    function applyPointing(gridNotes) {
+        var found = [];
+        var notes = function(x) { return gridNotes[Math.floor(x / 9)][x % 9]; };
+        for (var b = 0; b < 9; b++) {
+            var block = LOGIC_UNITS[3 * b + 2];
+            for (var d = 1; d <= 9; d++) {
+                var cells = block.filter(function(x) { return notes(x).indexOf(d) !== -1; });
+                if (cells.length < 2 || cells.length > 3) continue;
+                [0, 1].forEach(function(kind) { // 0 = ligne, 1 = colonne
+                    var index = function(x) { return kind === 0 ? Math.floor(x / 9) : x % 9; };
+                    if (!cells.every(function(x) { return index(x) === index(cells[0]); })) return;
+                    var line = LOGIC_UNITS[3 * index(cells[0]) + kind];
+                    var targets = line.filter(function(x) { return block.indexOf(x) === -1 && notes(x).indexOf(d) !== -1; });
+                    if (!targets.length) return;
+                    targets.forEach(function(x) {
+                        gridNotes[Math.floor(x / 9)][x % 9] = notes(x).filter(function(v) { return v !== d; });
+                    });
+                    found.push({
+                        naked: true, path: cells, targets: targets, zones: [line],
+                        removed: targets.map(function() { return [d]; }),
+                        label: (cells.length === 2 ? 'Paire pointante ' : 'Triplet pointant ') + d
+                    });
+                });
+            }
+        }
+        return found;
+    }
+
+    function togglePointing() {
+        if (inputMode !== 'auto') { showToast('Activez d\u2019abord le mode Auto'); return; }
+        pointingActive = !pointingActive;
+        document.getElementById('pointingBtn').className = pointingActive ? 'btn-active' : '';
+        updateAllNotes();
+        if (!pointingActive) return;
+        if (lastPointing.length) showChains(lastPointing);
+        else showToast('Aucune paire ou triplet pointant utile');
+    }
+
+    // --- X-Wing et XY-Wing ---
+    var xwingActive = false, xyActive = false, lastXWing = [], lastXY = [];
+
+    function cellNotes(g, x) { return g[Math.floor(x / 9)][x % 9]; }
+
+    function removeDigit(g, targets, d) {
+        targets.forEach(function(x) {
+            g[Math.floor(x / 9)][x % 9] = cellNotes(g, x).filter(function(v) { return v !== d; });
+        });
+    }
+
+    // Un chiffre limité aux deux mêmes positions sur deux lignes (ou colonnes)
+    // est retiré du reste des deux colonnes (ou lignes) croisées
+    function applyXWing(g) {
+        var found = [];
+        [0, 1].forEach(function(dir) { // 0 : lignes de base, 1 : colonnes de base
+            var cross = 1 - dir;
+            var pos = function(x) { return dir === 0 ? x % 9 : Math.floor(x / 9); };
+            for (var d = 1; d <= 9; d++) {
+                var has = function(x) { return cellNotes(g, x).indexOf(d) !== -1; };
+                for (var a = 0; a < 8; a++) {
+                    for (var b = a + 1; b < 9; b++) {
+                        var A = LOGIC_UNITS[3 * a + dir].filter(has), B = LOGIC_UNITS[3 * b + dir].filter(has);
+                        if (A.length !== 2 || B.length !== 2 || pos(A[0]) !== pos(B[0]) || pos(A[1]) !== pos(B[1])) continue;
+                        var zones = [LOGIC_UNITS[3 * pos(A[0]) + cross], LOGIC_UNITS[3 * pos(A[1]) + cross]];
+                        var corners = [A[0], A[1], B[1], B[0]];
+                        var targets = zones[0].concat(zones[1]).filter(function(x) { return corners.indexOf(x) === -1 && has(x); });
+                        if (!targets.length) continue;
+                        removeDigit(g, targets, d);
+                        found.push({ naked: true, closed: true, path: corners, targets: targets, zones: zones,
+                            removed: targets.map(function() { return [d]; }), label: 'X-Wing ' + d });
+                    }
+                }
+            }
+        });
+        return found;
+    }
+
+    // Pivot {x,y}, pinces {x,z} et {y,z} : z est retiré des cases qui voient les deux pinces
+    function applyXYWing(g) {
+        var found = [];
+        for (var p = 0; p < 81; p++) {
+            for (var a = 0; a < 81; a++) {
+                for (var b = 0; b < 81; b++) {
+                    var P = cellNotes(g, p), A = cellNotes(g, a), B = cellNotes(g, b);
+                    if (P.length !== 2 || A.length !== 2 || B.length !== 2 || !sees(p, a) || !sees(p, b)) continue;
+                    // A partage P[0] avec le pivot, B partage P[1], et les deux ont le même autre chiffre z
+                    var za = A.filter(function(v) { return P.indexOf(v) === -1; });
+                    var zb = B.filter(function(v) { return P.indexOf(v) === -1; });
+                    if (za.length !== 1 || zb.length !== 1 || za[0] !== zb[0] || A.indexOf(P[0]) === -1 || B.indexOf(P[1]) === -1) continue;
+                    var z = za[0], targets = [];
+                    for (var t = 0; t < 81; t++) {
+                        if (t !== p && sees(t, a) && sees(t, b) && cellNotes(g, t).indexOf(z) !== -1) targets.push(t);
+                    }
+                    if (!targets.length) continue;
+                    removeDigit(g, targets, z);
+                    found.push({ path: [a, p, b], targets: targets,
+                        removed: targets.map(function() { return [z]; }), label: 'XY-Wing : retrait du ' + z });
+                }
+            }
+        }
+        return found;
+    }
+
+    function toggleHelp(active, id, list, name) {
+        document.getElementById(id).className = active ? 'btn-active' : '';
+        updateAllNotes();
+        if (!active) return;
+        if (list().length) showChains(list());
+        else showToast('Aucun ' + name + ' utile pour le moment');
+    }
+
+    function toggleXWing() {
+        if (inputMode !== 'auto') { showToast('Activez d\u2019abord le mode Auto'); return; }
+        xwingActive = !xwingActive;
+        toggleHelp(xwingActive, 'xwingBtn', function() { return lastXWing; }, 'X-Wing');
+    }
+
+    function toggleXY() {
+        if (inputMode !== 'auto') { showToast('Activez d\u2019abord le mode Auto'); return; }
+        xyActive = !xyActive;
+        toggleHelp(xyActive, 'xyBtn', function() { return lastXY; }, 'XY-Wing');
+    }
+
+    function createTable() {
+        var table = document.getElementById('sudokuTable');
+        if (!table) return;
+        table.innerHTML = "";
+        for (var r = 0; r < 9; r++) {
+            var tr = document.createElement('tr');
+            for (var c = 0; c < 9; c++) {
+                var td = document.createElement('td');
+                td.innerHTML = '<div class="cell" id="c-' + r + '-' + c + '" data-r="'+r+'" data-c="'+c+'"></div>';
+                tr.appendChild(td);
+            }
+            table.appendChild(tr);
+        }
+    }
+
+    // --- SOLVEUR ET GÉNÉRATEUR LOGIQUE ---
+
+    function isValidGrid(grid, r, c, num) {
+        for (let i = 0; i < 9; i++) {
+            if (i !== c && grid[r][i] === num) return false;
+            if (i !== r && grid[i][c] === num) return false;
+        }
+        let sR = Math.floor(r / 3) * 3, sC = Math.floor(c / 3) * 3;
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                if ((sR + i !== r || sC + j !== c) && grid[sR + i][sC + j] === num) return false;
+            }
+        }
+        return true;
+    }
+
+    function solveSudoku(grid) {
+        for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) {
+                if (grid[r][c] === 0) {
+                    let nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+                    for (let num of nums) {
+                        if (isValidGrid(grid, r, c, num)) {
+                            grid[r][c] = num;
+                            if (solveSudoku(grid)) return true;
+                            grid[r][c] = 0;
+                        }
+                    }
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    function countSolutions(grid, count = { val: 0 }) {
+        for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) {
+                if (grid[r][c] === 0) {
+                    for (let num = 1; num <= 9; num++) {
+                        if (isValidGrid(grid, r, c, num)) {
+                            grid[r][c] = num;
+                            countSolutions(grid, count);
+                            grid[r][c] = 0;
+                            if (count.val > 1) return count.val;
+                        }
+                    }
+                    return count.val;
+                }
+            }
+        }
+        count.val++;
+        return count.val;
+    }
+
+    function generateFullGrid() {
+        let grid = Array(9).fill(0).map(() => Array(9).fill(0));
+        solveSudoku(grid);
+        return grid;
+    }
+
+    // --- SOLVEUR LOGIQUE (sans backtracking) ---
+    // Techniques de base : candidat unique (naked single), chiffre unique dans une unité (hidden single),
+    // paires nues, triplets nus.
+    // Techniques avancées (niveau Expert) : candidats verrouillés (paires/triplets pointants et réduction ligne-bloc),
+    // paires cachées, X-Wing, Swordfish, XY-Wing.
+
+    var LOGIC_UNITS = (function() {
+        var units = []; // units[3*i] = ligne i, units[3*i+1] = colonne i, units[3*i+2] = bloc i
+        for (var i = 0; i < 9; i++) {
+            var row = [], col = [], blk = [];
+            for (var j = 0; j < 9; j++) {
+                row.push(i * 9 + j);
+                col.push(j * 9 + i);
+                blk.push((Math.floor(i / 3) * 3 + Math.floor(j / 3)) * 9 + (i % 3) * 3 + (j % 3));
+            }
+            units.push(row, col, blk);
+        }
+        return units;
+    })();
+
+    var LOGIC_ISPEER = [];
+    var LOGIC_PEERS = (function() {
+        var peers = [];
+        for (var i = 0; i < 81; i++) {
+            var set = {};
+            LOGIC_ISPEER[i] = [];
+            LOGIC_UNITS.forEach(function(u) {
+                if (u.indexOf(i) !== -1) u.forEach(function(x) { if (x !== i) set[x] = true; });
+            });
+            peers[i] = Object.keys(set).map(Number);
+            for (var k = 0; k < 81; k++) LOGIC_ISPEER[i][k] = !!set[k];
+        }
+        return peers;
+    })();
+
+    function bitCount(m) { var n = 0; while (m) { n += m & 1; m >>= 1; } return n; }
+
+    // Résout par la logique seule. advanced = true : active les techniques avancées.
+    // Retourne { solved, adv (une technique avancée a été nécessaire), val }.
+    function solveLogic(grid9, advanced) {
+        var val = [], cand = [], i, k;
+        for (i = 0; i < 81; i++) { val[i] = grid9[Math.floor(i / 9)][i % 9]; cand[i] = 0; }
+        for (i = 0; i < 81; i++) {
+            if (val[i] === 0) {
+                var m = 0x1FF;
+                for (k = 0; k < LOGIC_PEERS[i].length; k++) {
+                    var pv = val[LOGIC_PEERS[i][k]];
+                    if (pv) m &= ~(1 << (pv - 1));
+                }
+                cand[i] = m;
+            }
+        }
+        var remaining = 0;
+        for (i = 0; i < 81; i++) if (val[i] === 0) remaining++;
+        var usedAdv = false;
+
+        function place(idx, d) {
+            val[idx] = d; cand[idx] = 0; remaining--;
+            var bit = ~(1 << (d - 1));
+            for (var p = 0; p < LOGIC_PEERS[idx].length; p++) cand[LOGIC_PEERS[idx][p]] &= bit;
+        }
+        function elim(idx, mask) {
+            if (val[idx] === 0 && (cand[idx] & mask)) { cand[idx] &= ~mask; return true; }
+            return false;
+        }
+        function cellsWith(cells, bit) {
+            var res = [];
+            for (var q = 0; q < 9; q++) if (val[cells[q]] === 0 && (cand[cells[q]] & bit)) res.push(cells[q]);
+            return res;
+        }
+
+        // Candidats verrouillés : paires/triplets pointants et réduction ligne-bloc
+        function lockedCandidates() {
+            var prog = false, b, d, bit, cs, x, t, same;
+            for (b = 0; b < 9; b++) {
+                var block = LOGIC_UNITS[3 * b + 2];
+                for (d = 1; d <= 9; d++) {
+                    bit = 1 << (d - 1);
+                    cs = cellsWith(block, bit);
+                    if (cs.length < 2) continue;
+                    var r0 = Math.floor(cs[0] / 9), c0 = cs[0] % 9, sameR = true, sameC = true;
+                    for (x = 1; x < cs.length; x++) {
+                        if (Math.floor(cs[x] / 9) !== r0) sameR = false;
+                        if (cs[x] % 9 !== c0) sameC = false;
+                    }
+                    if (sameR) for (t = 0; t < 9; t++) { var ir = r0 * 9 + t; if (block.indexOf(ir) === -1 && elim(ir, bit)) prog = true; }
+                    if (sameC) for (t = 0; t < 9; t++) { var ic = t * 9 + c0; if (block.indexOf(ic) === -1 && elim(ic, bit)) prog = true; }
+                }
+            }
+            for (var u = 0; u < 27; u++) {
+                if (u % 3 === 2) continue;
+                var line = LOGIC_UNITS[u];
+                for (d = 1; d <= 9; d++) {
+                    bit = 1 << (d - 1);
+                    cs = cellsWith(line, bit);
+                    if (cs.length < 2) continue;
+                    var bl = Math.floor(Math.floor(cs[0] / 9) / 3) * 3 + Math.floor((cs[0] % 9) / 3);
+                    same = true;
+                    for (x = 1; x < cs.length; x++) {
+                        if (Math.floor(Math.floor(cs[x] / 9) / 3) * 3 + Math.floor((cs[x] % 9) / 3) !== bl) { same = false; break; }
+                    }
+                    if (!same) continue;
+                    var bc = LOGIC_UNITS[3 * bl + 2];
+                    for (t = 0; t < 9; t++) if (line.indexOf(bc[t]) === -1 && elim(bc[t], bit)) prog = true;
+                }
+            }
+            return prog;
+        }
+
+        // Paires cachées
+        function hiddenPairs() {
+            var prog = false;
+            for (var u = 0; u < 27; u++) {
+                var cells = LOGIC_UNITS[u];
+                for (var d1 = 1; d1 <= 8; d1++) {
+                    var p1 = cellsWith(cells, 1 << (d1 - 1));
+                    if (p1.length !== 2) continue;
+                    for (var d2 = d1 + 1; d2 <= 9; d2++) {
+                        var p2 = cellsWith(cells, 1 << (d2 - 1));
+                        if (p2.length !== 2 || p2[0] !== p1[0] || p2[1] !== p1[1]) continue;
+                        var mask = (1 << (d1 - 1)) | (1 << (d2 - 1));
+                        for (var q = 0; q < 2; q++) {
+                            if (cand[p1[q]] & ~mask) { cand[p1[q]] &= mask; prog = true; }
+                        }
+                    }
+                }
+            }
+            return prog;
+        }
+
+        // X-Wing (k = 2) et Swordfish (k = 3), en lignes puis en colonnes
+        function fish(kSize) {
+            var prog = false;
+            for (var dir = 0; dir < 2; dir++) {
+                for (var d = 1; d <= 9; d++) {
+                    var bit = 1 << (d - 1), masks = [], L, j;
+                    for (L = 0; L < 9; L++) {
+                        var mk = 0;
+                        for (j = 0; j < 9; j++) {
+                            var idx = dir === 0 ? L * 9 + j : j * 9 + L;
+                            if (val[idx] === 0 && (cand[idx] & bit)) mk |= (1 << j);
+                        }
+                        masks[L] = mk;
+                    }
+                    var elig = [];
+                    for (L = 0; L < 9; L++) { var bc = bitCount(masks[L]); if (bc >= 2 && bc <= kSize) elig.push(L); }
+                    var combos = [];
+                    for (var a = 0; a < elig.length; a++) {
+                        for (var b = a + 1; b < elig.length; b++) {
+                            if (kSize === 2) combos.push([elig[a], elig[b]]);
+                            else for (var c3 = b + 1; c3 < elig.length; c3++) combos.push([elig[a], elig[b], elig[c3]]);
+                        }
+                    }
+                    for (var ci = 0; ci < combos.length; ci++) {
+                        var combo = combos[ci], un = 0;
+                        for (var z = 0; z < combo.length; z++) un |= masks[combo[z]];
+                        if (bitCount(un) !== kSize) continue;
+                        for (j = 0; j < 9; j++) {
+                            if (!(un & (1 << j))) continue;
+                            for (L = 0; L < 9; L++) {
+                                if (combo.indexOf(L) !== -1) continue;
+                                var ix = dir === 0 ? L * 9 + j : j * 9 + L;
+                                if (elim(ix, bit)) prog = true;
+                            }
+                        }
+                    }
+                }
+            }
+            return prog;
+        }
+
+        // XY-Wing
+        function xyWing() {
+            var prog = false;
+            for (var p = 0; p < 81; p++) {
+                if (val[p] !== 0 || bitCount(cand[p]) !== 2) continue;
+                var pk = LOGIC_PEERS[p];
+                for (var a = 0; a < pk.length; a++) {
+                    var A = pk[a];
+                    if (val[A] !== 0 || bitCount(cand[A]) !== 2) continue;
+                    var shared = cand[A] & cand[p];
+                    if (bitCount(shared) !== 1) continue;
+                    var zbit = cand[A] & ~cand[p];
+                    var need = (cand[p] & ~shared) | zbit;
+                    for (var b = 0; b < pk.length; b++) {
+                        var B = pk[b];
+                        if (B === A || val[B] !== 0 || cand[B] !== need) continue;
+                        for (var t = 0; t < 81; t++) {
+                            if (t === p || t === A || t === B) continue;
+                            if (LOGIC_ISPEER[A][t] && LOGIC_ISPEER[B][t] && elim(t, zbit)) prog = true;
+                        }
+                    }
+                }
+            }
+            return prog;
+        }
+
+        while (remaining > 0) {
+            var progress = false, u, cells, c, d;
+
+            // 1. Candidat unique dans une cellule
+            for (i = 0; i < 81; i++) {
+                if (val[i] === 0) {
+                    if (cand[i] === 0) return { solved: false };
+                    if ((cand[i] & (cand[i] - 1)) === 0) {
+                        place(i, Math.log2(cand[i]) + 1);
+                        progress = true;
+                    }
+                }
+            }
+            if (progress) continue;
+
+            // 2. Chiffre unique dans une unité
+            for (u = 0; u < 27 && !progress; u++) {
+                cells = LOGIC_UNITS[u];
+                for (d = 1; d <= 9; d++) {
+                    var bit = 1 << (d - 1), cnt = 0, where = -1, placed = false;
+                    for (c = 0; c < 9; c++) {
+                        if (val[cells[c]] === d) { placed = true; break; }
+                        if (val[cells[c]] === 0 && (cand[cells[c]] & bit)) { cnt++; where = cells[c]; }
+                    }
+                    if (placed) continue;
+                    if (cnt === 0) return { solved: false };
+                    if (cnt === 1) { place(where, d); progress = true; }
+                }
+            }
+            if (progress) continue;
+
+            // 3. Paires nues
+            for (u = 0; u < 27; u++) {
+                cells = LOGIC_UNITS[u];
+                for (var a = 0; a < 9; a++) {
+                    var ca = cells[a];
+                    if (val[ca] !== 0 || bitCount(cand[ca]) !== 2) continue;
+                    for (var b = a + 1; b < 9; b++) {
+                        var cb = cells[b];
+                        if (val[cb] !== 0 || cand[cb] !== cand[ca]) continue;
+                        for (c = 0; c < 9; c++) {
+                            var cc = cells[c];
+                            if (cc !== ca && cc !== cb && val[cc] === 0 && (cand[cc] & cand[ca])) {
+                                cand[cc] &= ~cand[ca];
+                                progress = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if (progress) continue;
+
+            // 4. Triplets nus
+            for (u = 0; u < 27; u++) {
+                cells = LOGIC_UNITS[u];
+                for (var x = 0; x < 9; x++) {
+                    var cx = cells[x];
+                    if (val[cx] !== 0 || bitCount(cand[cx]) < 2 || bitCount(cand[cx]) > 3) continue;
+                    for (var y = x + 1; y < 9; y++) {
+                        var cy = cells[y];
+                        if (val[cy] !== 0 || bitCount(cand[cy]) < 2 || bitCount(cand[cy]) > 3) continue;
+                        for (var z = y + 1; z < 9; z++) {
+                            var cz = cells[z];
+                            if (val[cz] !== 0 || bitCount(cand[cz]) < 2 || bitCount(cand[cz]) > 3) continue;
+                            var un = cand[cx] | cand[cy] | cand[cz];
+                            if (bitCount(un) !== 3) continue;
+                            for (c = 0; c < 9; c++) {
+                                var cw = cells[c];
+                                if (cw !== cx && cw !== cy && cw !== cz && val[cw] === 0 && (cand[cw] & un)) {
+                                    cand[cw] &= ~un;
+                                    progress = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (progress) continue;
+
+            if (!advanced) return { solved: false };
+
+            // 5. Techniques avancées
+            if (lockedCandidates() || hiddenPairs() || fish(2) || xyWing() || fish(3)) {
+                usedAdv = true;
+                continue;
+            }
+            return { solved: false }; // bloqué : la logique seule ne suffit pas
+        }
+        return { solved: true, adv: usedAdv, val: val };
+    }
+
+    // Niveaux 3 et 4 : ne garde que des grilles à solution unique, résolubles intégralement par le solveur logique.
+    // advanced = true (Expert) : la grille doit en plus nécessiter au moins une technique avancée.
+    function generateLogicPuzzle(targetClues, advanced) {
+        var best = null, bestClues = 82, start = Date.now(), attempts = 0;
+        while ((attempts < 300 && Date.now() - start < 8000) || best === null) {
+            attempts++;
+            var solution = generateFullGrid();
+            var puzzle = solution.map(function(row) { return row.slice(); });
+            var positions = [];
+            for (var r = 0; r < 9; r++) for (var c = 0; c < 9; c++) positions.push({ r: r, c: c });
+            positions.sort(function() { return Math.random() - 0.5; });
+
+            var clues = 81;
+            for (var p = 0; p < positions.length && clues > targetClues; p++) {
+                var pos = positions[p];
+                var temp = puzzle[pos.r][pos.c];
+                puzzle[pos.r][pos.c] = 0;
+                if (solveLogic(puzzle, advanced).solved) clues--;
+                else puzzle[pos.r][pos.c] = temp;
+            }
+
+            if (clues < bestClues) {
+                var res = solveLogic(puzzle, advanced);
+                var ok = res.solved && (!advanced || res.adv);
+                for (var i = 0; ok && i < 81; i++) {
+                    if (res.val[i] !== solution[Math.floor(i / 9)][i % 9]) ok = false; // la logique doit retrouver la solution
+                }
+                if (ok) {
+                    var copy = puzzle.map(function(row) { return row.slice(); });
+                    if (countSolutions(copy, { val: 0 }) === 1) { // contrôle final : solution unique
+                        best = { puzzle: puzzle.map(function(row) { return row.slice(); }), solution: solution };
+                        bestClues = clues;
+                    }
+                }
+            }
+            if (best !== null && bestClues <= targetClues) break;
+        }
+        return best;
+    }
+
+    // --- Niveau Extrême : 17 indices (minimum possible pour une solution unique) ---
+    // Les grilles à 17 indices ne peuvent pas être fabriquées à la volée : on part de grilles connues,
+    // vérifiées une à une (17 indices, solution unique), puis on les transforme au hasard
+    // (permutation des chiffres, des lignes / colonnes dans leur bande, des bandes, transposition).
+    var EXTREME_BASES = [
+        { p: "000000010400000000020000000000050407008000300001090000300400200050100000000806000",
+          s: "693784512487512936125963874932651487568247391741398625319475268856129743274836159" },
+        { p: "000000012000035000000600070700000300000400800100000000000120000080000040050000600",
+          s: "673894512912735486845612973798261354526473891134589267469128735287356149351947628" },
+        { p: "000000010400000000020000000000050604008000300001090000300400200050100000000807000",
+          s: "793684512486512937125973846932751684578246391641398725319465278857129463264837159" },
+        { p: "000000012003600000000007000410020000000500300700000600280000040000300500000000000",
+          s: "679835412123694758548217936416723895892561374735489621287956143961342587354178269" },
+        { p: "000000012008030000000000040120500000000004700060000000507000300000620000000100000",
+          s: "346795812258431697971862543129576438835214769764389251517948326493627185682153974" },
+        { p: "000000012040050000000009000070600400000100000000000050000087500601000300200000000",
+          s: "598463712742851639316729845175632498869145273423978156934287561681594327257316984" },
+        { p: "000000012050400000000000030700600400001000000000080000920000800000510700000003000",
+          s: "364978512152436978879125634738651429691247385245389167923764851486512793517893246" },
+        { p: "000000012300000060000040000900000500000001070020000000000350400001400800060000000",
+          s: "649835712358217964172649385916784523834521679725963148287356491591472836463198257" },
+        { p: "000000013000030080070000000000206000030000900000010000600500204000400700100000000",
+          s: "869725413512934687374168529798246135231857946456319872683571294925483761147692358" },
+        { p: "000000013000200000000000080000760200008000400010000000200000750600340000000008000",
+          s: "562874913839215647174639582345761298728953461916482375283196754651347829497528136" },
+        { p: "000000013000500070000802000000400900107000000000000200890000050040000600000010000",
+          s: "572649813986531472314872596238457961167298345459163287893726154741385629625914738" },
+        { p: "000000013000700060000508000000400800106000000000000200740000050020000400000010000",
+          s: "867942513254731968319568724532496871196827345478153296743689152621375489985214637" },
+        { p: "000000013020500000000000000103000070000802000004000000000340500670000200000010000",
+          s: "549728613328561497716493825183654972957832146264179358892347561671985234435216789" },
+        { p: "000000013040000080200060000609000400000800000000300000030100500000040706000000000",
+          s: "867459213945231687213768954689517432324896175571324869436172598158943726792685341" }
+    ];
+
+    function shuffled(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+    }
+
+    function generateExtremePuzzle() {
+        var index = Math.floor(Math.random() * EXTREME_BASES.length);
+        var base = EXTREME_BASES[index];
+        var digits = shuffled([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+        var order = function() { // ordre des lignes (ou colonnes) : bandes puis lignes dans chaque bande
+            var res = [];
+            shuffled([0, 1, 2]).forEach(function(b) {
+                shuffled([0, 1, 2]).forEach(function(k) { res.push(b * 3 + k); });
+            });
+            return res;
+        };
+        var rowOrder = order(), colOrder = order(), transpose = Math.random() < 0.5;
+        var puzzle = [], solution = [];
+        for (var r = 0; r < 9; r++) {
+            puzzle[r] = []; solution[r] = [];
+            for (var c = 0; c < 9; c++) {
+                var sr = rowOrder[r], sc = colOrder[c];
+                if (transpose) { var t = sr; sr = sc; sc = t; }
+                var pv = parseInt(base.p.charAt(sr * 9 + sc)), sv = parseInt(base.s.charAt(sr * 9 + sc));
+                puzzle[r][c] = pv === 0 ? 0 : digits[pv - 1];
+                solution[r][c] = digits[sv - 1];
+            }
+        }
+        return { puzzle: puzzle, solution: solution, base: index + 1 };
+    }
+
+    function generatePuzzle(cluesCount) {
+        // Niveau 3 (24 indices) : uniquement des grilles résolubles par la logique seule
+        if (cluesCount <= 17) return generateExtremePuzzle();                  // Niveau 5 (Extrême)
+        if (cluesCount <= 22) return generateLogicPuzzle(cluesCount, true);   // Niveau 4 (Expert)
+        if (cluesCount <= 24) return generateLogicPuzzle(cluesCount, false);  // Niveau 3
+        let solution = generateFullGrid();
+        let puzzle = solution.map(row => [...row]);
+        
+        let positions = [];
+        for (let r = 0; r < 9; r++) {
+            for (let c = 0; c < 9; c++) {
+                positions.push({r, c});
+            }
+        }
+        positions.sort(() => Math.random() - 0.5);
+
+        let removed = 0;
+        let targetRemoved = 81 - cluesCount;
+
+        for (let pos of positions) {
+            if (removed >= targetRemoved) break;
+            let temp = puzzle[pos.r][pos.c];
+            if (temp === 0) continue;
+
+            puzzle[pos.r][pos.c] = 0;
+
+            let copy = puzzle.map(row => [...row]);
+            if (countSolutions(copy, {val: 0}) !== 1) {
+                puzzle[pos.r][pos.c] = temp;
+            } else {
+                removed++;
+            }
+        }
+
+        return { puzzle, solution };
+    }
+
+    // Les niveaux Difficile et Expert peuvent demander quelques secondes de calcul :
+    // on affiche d'abord un message d'attente, puis on génère la grille.
+    var generating = false;
+    var gameWon = false;
+    var SAVE_KEY = 'sudokuZenSave_v1';
+    var LOG_KEY = 'sudokuZenJournal_v1';   // journal des grilles Extrême résolues
+    var currentBase = null;                // n° de la grille de base (niveau Extrême uniquement)
+
+    function readLog() {
+        try {
+            var l = JSON.parse(localStorage.getItem(LOG_KEY));
+            return Array.isArray(l) ? l : [];
+        } catch (e) { return []; }
+    }
+
+    function formatDuration(s) {
+        var m = Math.floor(s / 60), r = s % 60;
+        return (m < 10 ? '0' + m : m) + ':' + (r < 10 ? '0' + r : r);
+    }
+
+    function logExtremeWin() {
+        if (currentDiff > 17) return;
+        try {
+            var log = readLog();
+            log.push({ date: Date.now(), base: currentBase, sec: sec });
+            localStorage.setItem(LOG_KEY, JSON.stringify(log));
+        } catch (e) { showToast('Journal non enregistré'); }
+    }
+
+    function openLog() {
+        var rows = readLog().slice().reverse().map(function(x) {
+            var d = new Date(x.date);
+            return '<tr><td>' + (Number(x.base) || '?') + '</td><td>' + d.toLocaleDateString('fr-FR') + '</td><td>' +
+                d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '</td><td>' + formatDuration(Number(x.sec) || 0) + '</td></tr>';
+        }).join('');
+        document.getElementById('log-body').innerHTML = rows
+            ? '<table class="log-table"><tr><th>N°</th><th>Date</th><th>Heure</th><th>Durée</th></tr>' + rows + '</table>'
+            : '<p>Aucune grille Extrême résolue.</p>';
+        document.getElementById('log-current').textContent = (currentDiff <= 17 && currentBase) ? 'Grille en cours : n° ' + currentBase : '';
+        document.getElementById('log-msg').style.display = 'flex';
+    }
+
+    function closeLog() { document.getElementById('log-msg').style.display = 'none'; }
+
+    function updateTimeDisplay() {
+        var m = Math.floor(sec / 60), s2 = sec % 60;
+        var timeEl = document.getElementById('time');
+        if (timeEl) timeEl.innerHTML = (m < 10 ? '0' + m : m) + ':' + (s2 < 10 ? '0' + s2 : s2);
+    }
+
+    function packNotes(n) { // candidats saisis -> 81 entiers (un bit par chiffre)
+        var out = [];
+        for (var r = 0; r < 9; r++) for (var c = 0; c < 9; c++) {
+            var m = 0;
+            for (var k = 1; k <= 9; k++) if (n[r][c][k]) m |= (1 << k);
+            out.push(m);
+        }
+        return out;
+    }
+
+    function unpackNotes(arr) {
+        var n = [];
+        for (var r = 0; r < 9; r++) {
+            n[r] = [];
+            for (var c = 0; c < 9; c++) {
+                var m = (arr && arr[r * 9 + c]) || 0, row = [false];
+                for (var k = 1; k <= 9; k++) row[k] = !!(m & (1 << k));
+                n[r][c] = row;
+            }
+        }
+        return n;
+    }
+
+    // Sauvegarde automatique de la partie en cours (navigateur : localStorage)
+    function saveGame() {
+        if (generating || gameWon) return;
+        try {
+            var fixed = [], vals = [];
+            for (var r = 0; r < 9; r++) {
+                for (var c = 0; c < 9; c++) {
+                    var cell = document.getElementById('c-' + r + '-' + c);
+                    if (!cell) return;
+                    if (cell.classList.contains('fixed')) { fixed.push(parseInt(getVal(r, c))); vals.push(''); }
+                    else { fixed.push(0); vals.push(getVal(r, c)); }
+                }
+            }
+            var sol = [];
+            for (var i = 0; i < 9; i++) for (var j = 0; j < 9; j++) sol.push(currentSol[i][j]);
+            var hist = historyStack.slice(-300).map(function(h) {
+                var hv = [];
+                for (var a = 0; a < 9; a++) for (var b = 0; b < 9; b++) hv.push(h.vals[a][b]);
+                return { vals: hv, notes: packNotes(h.notes) };
+            });
+            localStorage.setItem(SAVE_KEY, JSON.stringify({
+                v: 1, base: currentBase, diff: currentDiff, sec: sec, fixed: fixed, sol: sol, vals: vals,
+                notes: packNotes(manualNotes), history: hist,
+                mode: inputMode, np: nakedPairActive, nt: nakedTripleActive, rp: remoteActive, pg: pointingActive, xw: xwingActive, xy: xyActive
+            }));
+        } catch (e) { /* stockage indisponible : on ignore */ }
+    }
+
+    function clearSavedGame() {
+        try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    }
+
+    function readSavedGame() {
+        try {
+            var raw = localStorage.getItem(SAVE_KEY);
+            if (!raw) return null;
+            var d = JSON.parse(raw);
+            if (!d || d.v !== 1 || !Array.isArray(d.fixed) || d.fixed.length !== 81 || !Array.isArray(d.sol) || d.sol.length !== 81 ||
+                !Array.isArray(d.vals) || d.vals.length !== 81 || !Array.isArray(d.notes) || d.notes.length !== 81) return null;
+            return d;
+        } catch (e) { return null; }
+    }
+
+    function showToast(msg) {
+        var t = document.getElementById('toast');
+        if (!t) return;
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t.hideTimer);
+        t.hideTimer = setTimeout(function() { t.classList.remove('show'); }, 2500);
+    }
+
+    function loadGame(d) {
+        buildGame(d.diff, d);
+        nakedPairActive = !!d.np;
+        nakedTripleActive = !!d.nt;
+        document.getElementById('nakedPairBtn').className = nakedPairActive ? 'btn-active' : '';
+        document.getElementById('nakedTripleBtn').className = nakedTripleActive ? 'btn-active' : '';
+        pointingActive = !!d.pg;
+        document.getElementById('pointingBtn').className = pointingActive ? 'btn-active' : '';
+        xwingActive = !!d.xw;
+        xyActive = !!d.xy;
+        document.getElementById('xwingBtn').className = xwingActive ? 'btn-active' : '';
+        document.getElementById('xyBtn').className = xyActive ? 'btn-active' : '';
+        remoteActive = !!d.rp;
+        document.getElementById('remoteBtn').className = remoteActive ? 'btn-active' : '';
+        setMode(d.mode === 'notes' || d.mode === 'auto' ? d.mode : 'digit');
+        showToast('Partie reprise');
+    }
+
+    document.addEventListener('visibilitychange', function() { if (document.hidden) saveGame(); });
+    window.addEventListener('pagehide', saveGame);
+
+    function initNewGame(d) {
+        if (generating) return;
+        if (d > 24 || d <= 17) { buildGame(d); return; } // Facile, Moyen et Extrême : immédiat
+        generating = true;
+        updateLevelButtons(d);
+        var name = (d <= 22) ? 'Expert' : 'Difficile';
+        document.getElementById('wait-text').innerHTML = 'Création d\u2019une grille ' + name + '\u2026<br><small>Merci de patienter quelques secondes</small>';
+        document.getElementById('wait-msg').style.display = 'flex';
+        // laisse le navigateur afficher le message avant le calcul
+        requestAnimationFrame(function() {
+            setTimeout(function() {
+                try { buildGame(d); }
+                finally {
+                    generating = false;
+                    document.getElementById('wait-msg').style.display = 'none';
+                    saveGame();
+                }
+            }, 30);
+        });
+    }
+
+    function buildGame(d, preset) {
+        currentDiff = d;
+        setArmed(null);
+        clearChainDrawing();
+        sec = 0;
+        gameWon = false;
+        lastSelectedNum = null;
+        viewMode = false;
+        historyStack = [];
+        resetManualNotes();
+        updateLevelButtons(d);
+        var winMsg = document.getElementById('win-msg');
+        if (winMsg) winMsg.style.display = 'none';
+        if(timer) clearInterval(timer);
+        updateTimeDisplay();
+        timer = setInterval(function() {
+            sec++;
+            updateTimeDisplay();
+            if (sec % 5 === 0) saveGame();
+        }, 1000);
+
+        var generatedData;
+        if (preset) { // partie reprise depuis la sauvegarde
+            generatedData = { puzzle: [], solution: [] };
+            for (var pr = 0; pr < 9; pr++) {
+                generatedData.puzzle[pr] = preset.fixed.slice(pr * 9, pr * 9 + 9);
+                generatedData.solution[pr] = preset.sol.slice(pr * 9, pr * 9 + 9);
+            }
+        } else {
+            generatedData = generatePuzzle(currentDiff);
+        }
+        currentBase = (preset ? preset.base : generatedData.base) || null;
+        var puzzle = generatedData.puzzle;
+        currentSol = generatedData.solution;
+
+        selectedCell = null;
+        selectedCells = [];
+        for (var r = 0; r < 9; r++) {
+            for (var c = 0; c < 9; c++) {
+                var cell = document.getElementById('c-' + r + '-' + c);
+                if (!cell) continue;
+                cell.className = "cell"; 
+                
+                cell.onclick = function(e) { 
+                    e.stopPropagation(); 
+                    selectCell(this); 
+                };
+                
+                var val = puzzle[r][c];
+                if (val !== 0) {
+                    cell.innerHTML = val;
+                    cell.classList.add('fixed');
+                    cell.onclick = function(e) {
+                        e.stopPropagation();
+                        if (dragMoved) return;
+                        chooseDigit(getVal(parseInt(this.getAttribute('data-r')), parseInt(this.getAttribute('data-c'))));
+                    };
+                } else {
+                    cell.innerHTML = '<div class="notes-grid"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="val-display"></div>';
+                }
+            }
+        }
+        if (preset) {
+            sec = preset.sec || 0;
+            historyStack = (preset.history || []).map(function(h) {
+                var vals = [];
+                for (var hr = 0; hr < 9; hr++) vals[hr] = h.vals.slice(hr * 9, hr * 9 + 9);
+                return { vals: vals, notes: unpackNotes(h.notes) };
+            });
+            manualNotes = unpackNotes(preset.notes);
+            for (var r2 = 0; r2 < 9; r2++) {
+                for (var c2 = 0; c2 < 9; c2++) {
+                    var cl = document.getElementById('c-' + r2 + '-' + c2);
+                    if (!cl || cl.classList.contains('fixed')) continue;
+                    var vd = cl.querySelector('.val-display');
+                    if (vd) vd.innerHTML = preset.vals[r2 * 9 + c2] || '';
+                }
+            }
+            refreshErrors();
+            updateTimeDisplay();
+        }
+        updateAllNotes();
+        updateNumberControls();
+    }
+
+    // Sans cellule sélectionnée, le pavé sert seulement à visualiser un chiffre
+    function refreshView() {
+        var viewing = viewMode && selectedCells.length === 0;
+        document.getElementById('viewBtn').className = viewing ? 'view-on' : '';
+        for (var r = 0; r < 9; r++) {
+            for (var c = 0; c < 9; c++) {
+                var el = document.getElementById('c-' + r + '-' + c);
+                if (el) {
+                    el.classList.toggle('num-view', viewing && getVal(r, c) == lastSelectedNum);
+                    // surbrillance des candidats : uniquement en mode Voir
+                    var spans = el.querySelectorAll('.notes-grid span');
+                    for (var k = 0; k < spans.length; k++) {
+                        spans[k].className = (viewing && lastSelectedNum !== null && spans[k].innerHTML !== '' && parseInt(spans[k].innerHTML) === lastSelectedNum) ? 'note-highlight' : '';
+                    }
+                }
+            }
+        }
+    }
+
+    function viewOnly() {
+        setArmed(null);
+        viewMode = !viewMode;
+        if (viewMode) clearSelection();
+        updateAllNotes();
+    }
+
+    // --- Chiffre armé : le bouton reste sélectionné et s'applique aux cases touchées une à une ---
+    var armed = null; // { n, digit }
+
+    function setArmed(a) {
+        armed = a;
+        for (var n = 1; n <= 9; n++) {
+            var btn = document.getElementById('btn-' + n);
+            btn.classList.toggle('armed-digit', !!a && a.n === n && a.digit);
+            btn.classList.toggle('armed-note', !!a && a.n === n && !a.digit);
+        }
+    }
+
+    function applyArmed(el) {
+        var n = armed.n, digit = armed.digit, v = el.querySelector('.val-display').innerHTML;
+        if (digit ? v == n : v !== '') return; // déjà posé, ou case remplie pour un candidat
+        selectedCells = [el];
+        selectedCell = el;
+        numIn(n, digit);
+        clearSelection();
+    }
+
+    function clearSelection() {
+        selectedCells.forEach(function(el) { el.classList.remove('selected'); });
+        selectedCells = [];
+        selectedCell = null;
+        refreshView();
+    }
+
+    function selectCell(el) {
+        if (dragMoved) return; // le clic qui suit un glisser ne doit pas modifier la sélection
+        viewMode = false;
+        if (armed) { clearSelection(); applyArmed(el); return; }
+        var wasOnly = (selectedCells.length === 1 && selectedCells[0] === el);
+        clearSelection();
+        if (!wasOnly) {
+            el.classList.add('selected');
+            selectedCells = [el];
+            selectedCell = el;
+            // Cellule contenant un chiffre : pulsation des congénères et candidats en surbrillance
+            chooseDigit(getVal(parseInt(el.getAttribute('data-r')), parseInt(el.getAttribute('data-c'))));
+        }
+        refreshView();
+    }
+
+    function chooseDigit(v) {
+        v = parseInt(String(v).trim());
+        if (!(v >= 1 && v <= 9)) return;
+        lastSelectedNum = v;
+        updateAllNotes();
+        pulseNumber(v);
+    }
+
+    document.addEventListener('click', function(e) {
+        if (dragMoved) return;
+        if (selectedCell && !e.target.closest('.cell') && !e.target.closest('.controls') && !e.target.closest('.mode-btns') && !e.target.closest('.mode-btn')) { 
+            clearSelection();
+        }
+    });
+
+    // --- Sélection de plusieurs cellules contiguës (glisser, en mode Chiffre ou Candidats) ---
+    var dragAnchor = null, dragLast = null, dragMoved = false;
+    var dragBase = null; // candidats saisis avant le glisser (chiffre candidat armé)
+
+    // Applique le candidat armé pendant le glisser, sur la sélection en cours
+    function paintArmed() {
+        var n = armed.n;
+        if (!dragBase) { // une seule étape d'annulation pour tout le glisser
+            saveState();
+            dragBase = historyStack[historyStack.length - 1].notes;
+        }
+        for (var r = 0; r < 9; r++) for (var c = 0; c < 9; c++) manualNotes[r][c] = dragBase[r][c].slice();
+        var targets = selectedCells.filter(function(el) { return el.querySelector('.val-display').innerHTML === ''; });
+        var pos = function(el) { return manualNotes[parseInt(el.getAttribute('data-r'))][parseInt(el.getAttribute('data-c'))]; };
+        var anyHave = targets.some(function(el) { return pos(el)[n]; });
+        targets.forEach(function(el) { pos(el)[n] = !anyHave; });
+        lastSelectedNum = n;
+        updateAllNotes();
+    }
+
+    function selectRectangle(a, b) {
+        viewMode = false;
+        var r0 = parseInt(a.getAttribute('data-r')), c0 = parseInt(a.getAttribute('data-c'));
+        var r1 = parseInt(b.getAttribute('data-r')), c1 = parseInt(b.getAttribute('data-c'));
+        clearSelection();
+        for (var r = Math.min(r0, r1); r <= Math.max(r0, r1); r++) {
+            for (var c = Math.min(c0, c1); c <= Math.max(c0, c1); c++) {
+                var el = document.getElementById('c-' + r + '-' + c);
+                if (!el || el.classList.contains('fixed')) continue;
+                el.classList.add('selected');
+                if (el === a) selectedCells.unshift(el); else selectedCells.push(el);
+            }
+        }
+        selectedCell = selectedCells[0] || null;
+        refreshView();
+    }
+
+    document.addEventListener('pointerdown', function(e) {
+        dragMoved = false;
+        dragAnchor = null;
+        dragLast = null;
+        dragBase = null;
+        if (inputMode !== 'notes' && inputMode !== 'digit' && inputMode !== 'auto') return;
+        var cell = e.target.closest ? e.target.closest('.cell') : null;
+        if (cell && !(armed && armed.digit) && !cell.classList.contains('fixed')) dragAnchor = cell; // glisser : interdit si un Chiffre est armé
+    }, true);
+
+    document.addEventListener('pointermove', function(e) {
+        if (!dragAnchor) return;
+        var under = document.elementFromPoint(e.clientX, e.clientY);
+        var cell = under && under.closest ? under.closest('.cell') : null;
+        if (!cell || cell === dragLast) return;
+        if (cell === dragAnchor && !dragMoved) return;
+        dragLast = cell;
+        dragMoved = true;
+        if (inputMode === 'auto') setMode('notes'); // glisser en mode Auto : bascule en mode Candidats
+        selectRectangle(dragAnchor, cell);
+        if (armed && !armed.digit) paintArmed();
+    });
+
+    function endDrag() { dragAnchor = null; }
+    document.addEventListener('pointerup', function() {
+        // candidat armé : déjà posé pendant le glisser, on retire seulement la couleur de sélection
+        if (dragAnchor && dragMoved && armed && !armed.digit) clearSelection();
+        endDrag();
+    });
+    document.addEventListener('pointercancel', endDrag);
+
+    // Un chiffre égal à la solution n'est jamais marqué ; sinon rouge (doublon) ou orange (mauvaise réponse)
+    function errorClass(r, c, v) {
+        if (v === "" || v == currentSol[r][c]) return 'val-display';
+        return isRedundant(r, c, v) ? 'val-display error-red' : 'val-display error-wrong';
+    }
+
+    function refreshErrors() {
+        for (var r = 0; r < 9; r++) {
+            for (var c = 0; c < 9; c++) {
+                var cell = document.getElementById('c-' + r + '-' + c);
+                var vD = cell ? cell.querySelector('.val-display') : null;
+                if (vD) vD.className = errorClass(r, c, vD.innerHTML);
+            }
+        }
+    }
+
+    function addPenalty() {
+        sec += 10;
+        updateTimeDisplay();
+        var t = document.getElementById('time');
+        t.classList.remove('penalty');
+        void t.offsetWidth;
+        t.classList.add('penalty');
+        showToast('Mauvais chiffre : +10 secondes');
+    }
+
+    function saveState() {
+        var state = [], notes = [];
+        for (var r = 0; r < 9; r++) {
+            state[r] = [];
+            notes[r] = [];
+            for (var c = 0; c < 9; c++) {
+                state[r][c] = getVal(r, c);
+                notes[r][c] = manualNotes[r][c].slice();
+            }
+        }
+        historyStack.push({ vals: state, notes: notes });
+    }
+
+    function undoMove() {
+        if (historyStack.length === 0) return;
+        var previousEntry = historyStack.pop();
+        var previousState = previousEntry.vals;
+        for (var r = 0; r < 9; r++) {
+            for (var c = 0; c < 9; c++) manualNotes[r][c] = previousEntry.notes[r][c].slice();
+        }
+
+        for (var r = 0; r < 9; r++) {
+            for (var c = 0; c < 9; c++) {
+                var cell = document.getElementById('c-' + r + '-' + c);
+                if (!cell || cell.classList.contains('fixed')) continue;
+                var vD = cell.querySelector('.val-display');
+                if (vD) {
+                    var val = previousState[r][c];
+                    vD.innerHTML = val;
+                }
+            }
+        }
+
+        clearSelection();
+
+        refreshErrors();
+        updateAllNotes();
+        updateNumberControls();
+    }
+
+    function numIn(n, isDigit) {
+        if (n >= 1 && n <= 9) {
+            lastSelectedNum = n;
+            setTimeout(function() { pulseNumber(n); }, 0); // après la mise à jour de la grille
+        }
+
+        if (!selectedCell) {
+            if (!viewMode) setArmed(armed && armed.n === n && armed.digit === !!isDigit ? null : { n: n, digit: !!isDigit });
+            updateAllNotes();
+            return;
+        }
+
+        // Mode saisie des candidats : le candidat n est appliqué à toutes les cellules sélectionnées
+        // vides ou avec candidats (les cellules remplies sont ignorées)
+        if (isDigit && selectedCells.length > 1) { showToast('Chiffre : sélectionnez une seule case'); return; }
+        if (!isDigit) {
+            if (inputMode === 'auto') setMode('notes'); // les candidats automatiques deviennent modifiables
+            if (n < 1 || n > 9) return;
+            var targets = selectedCells.filter(function(el) {
+                if (el.classList.contains('fixed')) return false;
+                var v = el.querySelector('.val-display');
+                return !(v && v.innerHTML !== "");
+            });
+            if (targets.length === 0) return;
+            saveState();
+            // Si au moins une cellule cible contient déjà ce candidat : mode retrait
+            // (retiré de toutes les cellules sélectionnées qui le contiennent). Sinon : ajout partout.
+            var anyHave = targets.some(function(el) {
+                return manualNotes[parseInt(el.getAttribute('data-r'))][parseInt(el.getAttribute('data-c'))][n];
+            });
+            targets.forEach(function(el) {
+                manualNotes[parseInt(el.getAttribute('data-r'))][parseInt(el.getAttribute('data-c'))][n] = !anyHave;
+            });
+            updateAllNotes();
+            return;
+        }
+
+        var cell = selectedCell;
+        var vD = cell.querySelector('.val-display');
+        var nG = cell.querySelector('.notes-grid');
+        var r = parseInt(cell.getAttribute('data-r')), c = parseInt(cell.getAttribute('data-c'));
+
+        saveState();
+
+        for (var k = 0; k <= 9; k++) manualNotes[r][c][k] = false;
+
+        // Retire le chiffre placé des candidats saisis de la ligne, de la colonne et du bloc
+        // Les candidats voisins ne sont retirés que si le chiffre est le bon
+        if (n == currentSol[r][c]) {
+            var bR = Math.floor(r / 3) * 3, bC = Math.floor(c / 3) * 3;
+            for (var i = 0; i < 9; i++) {
+                manualNotes[r][i][n] = false;
+                manualNotes[i][c][n] = false;
+                manualNotes[bR + Math.floor(i / 3)][bC + (i % 3)][n] = false;
+            }
+        }
+
+        // Pénalité : nouveau chiffre faux sans doublon (ressaisir le même ne recompte pas)
+        var penalty = vD && n >= 1 && vD.innerHTML != n && n != currentSol[r][c] && !isRedundant(r, c, n);
+        if (vD) vD.innerHTML = (n === 0) ? '' : n;
+        refreshErrors();
+        if (penalty) addPenalty();
+        if(nG) for(var j=0; j<9; j++) nG.children[j].innerHTML = '';
+
+        updateAllNotes();
+        updateNumberControls();
+        if (n >= 1 && n <= 9) checkCompletedUnits(r, c);
+        checkWin();
+    }
+
+    // --- Pavé : appui court = candidat, appui long = chiffre ---
+    var LONG_PRESS = 500, press = null;
+
+    function cancelPress() {
+        if (!press) return;
+        clearTimeout(press.timer);
+        if (press.ghost) press.ghost.remove();
+        press = null;
+    }
+
+    function startPress(btn, pointerId) {
+        cancelPress();
+        var n = parseInt(btn.getAttribute('data-n'));
+        var p = press = { btn: btn, id: pointerId, ghost: null };
+        var cell = selectedCells.length === 1 ? selectedCell : null;
+        if (cell && !cell.classList.contains('fixed') && cell.querySelector('.val-display').innerHTML != n) {
+            // part de l'emplacement du candidat puis grossit jusqu'au centre
+            p.ghost = document.createElement('span');
+            p.ghost.className = 'ghost';
+            p.ghost.textContent = n;
+            p.ghost.style.setProperty('--x', (((n - 1) % 3) * 2 + 1) / 6 * 100 + '%');
+            p.ghost.style.setProperty('--y', (Math.floor((n - 1) / 3) * 2 + 1) / 6 * 100 + '%');
+            cell.appendChild(p.ghost);
+        }
+        p.timer = setTimeout(function() {
+            cancelPress();
+            numIn(n, true);
+        }, LONG_PRESS);
+    }
+
+    // Appui long sur une case à candidat unique : pose du chiffre
+    function startCellPress(cell, pointerId) {
+        cancelPress();
+        if (cell.classList.contains('fixed')) return;
+        var current = cell.querySelector('.val-display').innerHTML, n;
+        if (armed) { // chiffre armé : l'appui long le pose en Chiffre, même si le bouton est en mode candidat
+            n = armed.n;
+            if (current == n) return;
+        } else {
+            var notes = Array.prototype.filter.call(cell.querySelectorAll('.notes-grid span'), function(x) { return x.innerHTML !== ''; });
+            if (current !== '' || notes.length !== 1) return;
+            n = parseInt(notes[0].innerHTML);
+        }
+        var ghost = document.createElement('span');
+        ghost.className = 'ghost';
+        ghost.textContent = n;
+        ghost.style.setProperty('--x', (((n - 1) % 3) * 2 + 1) / 6 * 100 + '%');
+        ghost.style.setProperty('--y', (Math.floor((n - 1) / 3) * 2 + 1) / 6 * 100 + '%');
+        cell.appendChild(ghost);
+        press = { cell: cell, id: pointerId, ghost: ghost };
+        press.timer = setTimeout(function() {
+            cancelPress();
+            dragMoved = true;   // le clic qui suit le relâchement est ignoré
+            dragAnchor = null;
+            viewMode = false;
+            clearSelection();
+            cell.classList.add('selected');
+            selectedCells = [cell];
+            selectedCell = cell;
+            numIn(n, true);
+            if (armed) clearSelection();
+        }, LONG_PRESS);
+    }
+
+    var gridEl = document.getElementById('sudokuTable');
+    document.addEventListener('pointerdown', function(e) {
+        var cell = e.target.closest ? e.target.closest('.cell') : null;
+        if (cell && e.button === 0) startCellPress(cell, e.pointerId);
+    });
+    document.addEventListener('pointermove', function(e) {
+        if (!press || !press.cell || press.id !== e.pointerId) return;
+        var under = document.elementFromPoint(e.clientX, e.clientY);
+        if (!under || under.closest('.cell') !== press.cell) cancelPress(); // glisser : sélection multiple
+    });
+    ['pointerup', 'pointercancel'].forEach(function(type) {
+        document.addEventListener(type, function(e) { if (press && press.cell && press.id === e.pointerId) cancelPress(); });
+    });
+    gridEl.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+
+    document.querySelectorAll('.num-btn').forEach(function(btn) {
+        btn.addEventListener('pointerdown', function(e) { if (e.button === 0) startPress(btn, e.pointerId); });
+        btn.addEventListener('pointerup', function(e) {
+            if (!press || press.btn !== btn || press.id !== e.pointerId) return; // appui long déjà traité
+            cancelPress();
+            numIn(parseInt(btn.getAttribute('data-n')), false);
+        });
+        btn.addEventListener('pointerleave', cancelPress);
+        btn.addEventListener('pointercancel', cancelPress);
+        btn.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+        btn.addEventListener('click', function(e) { if (e.detail === 0) numIn(parseInt(btn.getAttribute('data-n')), false); }); // clavier
+    });
+
+    // --- Animation d'une ligne / colonne / bloc complété ---
+    function unitCells(kind, r, c) {
+        var cells = [];
+        for (var i = 0; i < 9; i++) {
+            if (kind === 'row') cells.push([r, i]);
+            else if (kind === 'col') cells.push([i, c]);
+            else cells.push([Math.floor(r / 3) * 3 + Math.floor(i / 3), Math.floor(c / 3) * 3 + (i % 3)]);
+        }
+        return cells;
+    }
+
+    function isUnitComplete(cells) {
+        var seen = {};
+        for (var i = 0; i < cells.length; i++) {
+            var v = getVal(cells[i][0], cells[i][1]);
+            if (v != currentSol[cells[i][0]][cells[i][1]] || seen[v]) return false;
+            seen[v] = true;
+        }
+        return true;
+    }
+
+    function checkCompletedUnits(r, c) {
+        var delays = new Map();
+        ['row', 'col', 'block'].forEach(function(kind) {
+            var cells = unitCells(kind, r, c);
+            if (!isUnitComplete(cells)) return;
+            cells.forEach(function(rc, i) {
+                var el = document.getElementById('c-' + rc[0] + '-' + rc[1]);
+                if (el && !delays.has(el)) delays.set(el, i * 70);
+            });
+        });
+        delays.forEach(function(delay, el) {
+            el.classList.remove('unit-done');
+            void el.offsetWidth; // relance l'animation
+            el.style.setProperty('--delay', delay + 'ms');
+            el.classList.add('unit-done');
+        });
+    }
+
+    document.addEventListener('animationend', function(e) {
+        if (e.animationName === 'unitFlash' && e.target.classList && e.target.classList.contains('unit-done')) e.target.classList.remove('unit-done');
+    });
+
+    // Pulsation du bouton du chiffre choisi et des cellules qui contiennent déjà ce chiffre
+    function pulseNumber(n) {
+        var btn = document.getElementById('btn-' + n);
+        if (btn) {
+            btn.classList.remove('num-pop');
+            void btn.offsetWidth; // relance l'animation
+            btn.classList.add('num-pop');
+        }
+        for (var r = 0; r < 9; r++) {
+            for (var c = 0; c < 9; c++) {
+                var el = document.getElementById('c-' + r + '-' + c);
+                if (!el) continue;
+                el.classList.remove('num-pulse');
+                if (String(getVal(r, c)).trim() === String(n)) {
+                    void el.offsetWidth;
+                    el.classList.add('num-pulse');
+                }
+            }
+        }
+    }
+
+    function updateNumberControls() {
+        var counts = {};
+        for (var i = 1; i <= 9; i++) counts[i] = 0;
+
+        for (var r = 0; r < 9; r++) {
+            for (var c = 0; c < 9; c++) {
+                var val = getVal(r, c);
+                if (val !== "" && val == currentSol[r][c]) {
+                    counts[parseInt(val)]++;
+                }
+            }
+        }
+
+        for (var i = 1; i <= 9; i++) {
+            var btn = document.getElementById('btn-' + i);
+            if (btn) {
+                if (counts[i] >= 9) {
+                    btn.classList.add('completed-btn');
+                    if (armed && armed.n === i) setArmed(null);
+                    if (lastSelectedNum === i) {
+                        lastSelectedNum = null;
+                    }
+                } else {
+                    btn.classList.remove('completed-btn');
+                }
+            }
+        }
+    }
+
+    function updateAllNotes() {
+        clearChainDrawing();
+        var gridNotes = [];
+        for (var r = 0; r < 9; r++) {
+            gridNotes[r] = [];
+            for (var c = 0; c < 9; c++) {
+                var cell = document.getElementById('c-' + r + '-' + c);
+                if (!cell) continue;
+                var vD = cell.querySelector('.val-display');
+                if (cell.classList.contains('fixed') || (vD && vD.innerHTML !== "")) {
+                    gridNotes[r][c] = []; continue;
+                }
+                var possible = [];
+                for (var n = 1; n <= 9; n++) if (isValidForNotes(r, c, n)) possible.push(n);
+                gridNotes[r][c] = possible;
+            }
+        }
+
+        lastPairs = [];
+        lastTriples = [];
+        // mémorise les cases modifiées par un groupe nu, pour l'animation
+        function record(list, label, group, cells, before) {
+            var targets = group.filter(function(x) { return gridNotes[x.r][x.c].length < before[x.r + '-' + x.c].length; });
+            var removed = targets.map(function(x) { return before[x.r + '-' + x.c].filter(function(v) { return gridNotes[x.r][x.c].indexOf(v) === -1; }); });
+            if (targets.length) list.push({ zones: [group.map(function(x) { return x.r * 9 + x.c; })], removed: removed, naked: true, label: label, path: cells.map(function(x) { return x.r * 9 + x.c; }), targets: targets.map(function(x) { return x.r * 9 + x.c; }) });
+        }
+        function sizes(group) {
+            var o = {};
+            group.forEach(function(x) { o[x.r + '-' + x.c] = gridNotes[x.r][x.c]; });
+            return o;
+        }
+
+        // On répète les techniques actives tant qu'elles retirent des candidats :
+        // un triplet ou une chaîne peut faire apparaître de nouvelles paires (et inversement)
+        function countNotes() {
+            var total = 0;
+            gridNotes.forEach(function(row) { row.forEach(function(x) { total += x.length; }); });
+            return total;
+        }
+        var countBefore;
+        lastChains = [];
+        lastPointing = [];
+        lastXWing = [];
+        lastXY = [];
+        do {
+        countBefore = countNotes();
+
+        if (nakedPairActive) {
+            function processNakedPairs(group) {
+                for (var i = 0; i < group.length; i++) {
+                    var c1 = group[i];
+                    if (gridNotes[c1.r][c1.c].length === 2) {
+                        var n1 = gridNotes[c1.r][c1.c];
+                        for (var j = i + 1; j < group.length; j++) {
+                            var c2 = group[j];
+                            if (gridNotes[c2.r][c2.c].length === 2) {
+                                var n2 = gridNotes[c2.r][c2.c];
+                                if (n1[0] === n2[0] && n1[1] === n2[1]) {
+                                    var v1 = n1[0], v2 = n1[1];
+                                    var before = sizes(group);
+                                    group.forEach(cell => {
+                                        if ((cell.r !== c1.r || cell.c !== c1.c) && (cell.r !== c2.r || cell.c !== c2.c)) {
+                                            gridNotes[cell.r][cell.c] = gridNotes[cell.r][cell.c].filter(val => val !== v1 && val !== v2);
+                                        }
+                                    });
+                                    record(lastPairs, 'Paire nue ' + v1 + '/' + v2, group, [c1, c2], before);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (var b = 0; b < 9; b++) {
+                var startR = Math.floor(b / 3) * 3, startC = (b % 3) * 3;
+                var block = [];
+                for(var i=0; i<3; i++) for(var j=0; j<3; j++) block.push({ r: startR+i, c: startC+j });
+                processNakedPairs(block);
+            }
+            for (var r = 0; r < 9; r++) {
+                var rowCells = [];
+                for (var c = 0; c < 9; c++) rowCells.push({ r: r, c: c });
+                processNakedPairs(rowCells);
+            }
+            for (var c = 0; c < 9; c++) {
+                var colCells = [];
+                for (var r = 0; r < 9; r++) colCells.push({ r: r, c: c });
+                processNakedPairs(colCells);
+            }
+        }
+
+        if (nakedTripleActive) {
+            function processNakedTriples(group) {
+                for (var i = 0; i < group.length; i++) {
+                    for (var j = i + 1; j < group.length; j++) {
+                        for (var k = j + 1; k < group.length; k++) {
+                            var c1 = group[i], c2 = group[j], c3 = group[k];
+                            var notes1 = gridNotes[c1.r][c1.c];
+                            var notes2 = gridNotes[c2.r][c2.c];
+                            var notes3 = gridNotes[c3.r][c3.c];
+
+                            var union = [];
+                            notes1.concat(notes2, notes3).forEach(function(val) {
+                                if (union.indexOf(val) === -1) union.push(val);
+                            });
+
+                            if (union.length === 3 && notes1.length >= 2 && notes2.length >= 2 && notes3.length >= 2) {
+                                var before = sizes(group);
+                                group.forEach(function(cell) {
+                                    if ((cell.r !== c1.r || cell.c !== c1.c) && 
+                                        (cell.r !== c2.r || cell.c !== c2.c) && 
+                                        (cell.r !== c3.r || cell.c !== c3.c)) {
+                                        gridNotes[cell.r][cell.c] = gridNotes[cell.r][cell.c].filter(function(val) {
+                                            return union.indexOf(val) === -1;
+                                        });
+                                    }
+                                });
+                                record(lastTriples, 'Triplet nu ' + union.slice().sort().join('/'), group, [c1, c2, c3], before);
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (var b = 0; b < 9; b++) {
+                var startR = Math.floor(b / 3) * 3, startC = (b % 3) * 3;
+                var block = [];
+                for(var i=0; i<3; i++) for(var j=0; j<3; j++) block.push({ r: startR+i, c: startC+j });
+                processNakedTriples(block);
+            }
+            for (var r = 0; r < 9; r++) {
+                var rowCells = [];
+                for (var c = 0; c < 9; c++) rowCells.push({ r: r, c: c });
+                processNakedTriples(rowCells);
+            }
+            for (var c = 0; c < 9; c++) {
+                var colCells = [];
+                for (var r = 0; r < 9; r++) colCells.push({ r: r, c: c });
+                processNakedTriples(colCells);
+            }
+        }
+
+        if (pointingActive) lastPointing = lastPointing.concat(applyPointing(gridNotes));
+        if (xwingActive) lastXWing = lastXWing.concat(applyXWing(gridNotes));
+        if (xyActive) lastXY = lastXY.concat(applyXYWing(gridNotes));
+        if (remoteActive) lastChains = lastChains.concat(applyRemotePairs(gridNotes));
+        } while (countNotes() < countBefore);
+
+        for (var r = 0; r < 9; r++) {
+            for (var c = 0; c < 9; c++) {
+                var cell = document.getElementById('c-' + r + '-' + c);
+                if (!cell) continue;
+                var nG = cell.querySelector('.notes-grid');
+                if(!nG) continue;
+                for (var n = 1; n <= 9; n++) {
+                    var span = nG.children[n-1];
+                    if (!span) continue;
+                    var show;
+                    if (inputMode === 'auto') {
+                        show = gridNotes[r][c].includes(n);
+                    } else {
+                        var vDc = cell.querySelector('.val-display');
+                        show = manualNotes[r][c][n] && !(vDc && vDc.innerHTML !== "");
+                    }
+                    if (show) {
+                        span.innerHTML = n;
+                        if (viewMode && lastSelectedNum !== null && n === lastSelectedNum) { // surbrillance : mode Voir uniquement
+                            span.className = "note-highlight";
+                        } else {
+                            span.className = "";
+                        }
+                    } else {
+                        span.innerHTML = "";
+                        span.className = "";
+                    }
+                }
+            }
+        }
+        refreshView();
+        saveGame(); // sauvegarde automatique après chaque modification
+    }
+
+    function isRedundant(r, c, n) {
+        for (var i = 0; i < 9; i++) {
+            if (i !== c && getVal(r, i) == n) return true;
+            if (i !== r && getVal(i, c) == n) return true;
+        }
+        var sR = Math.floor(r / 3) * 3, sC = Math.floor(c / 3) * 3;
+        for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++)
+            if ((sR+i !== r || sC+j !== c) && getVal(sR+i, sC+j) == n) return true;
+        return false;
+    }
+
+    function isValidForNotes(r, c, n) {
+        function has(y, x) { return getVal(y, x) == n && currentSol[y][x] == n; }
+        for (var i = 0; i < 9; i++) if (has(r, i) || has(i, c)) return false;
+        var sR = Math.floor(r / 3) * 3, sC = Math.floor(c / 3) * 3;
+        for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) if (has(sR+i, sC+j)) return false;
+        return true;
+    }
+
+    function getVal(r, c) {
+        var cell = document.getElementById('c-' + r + '-' + c);
+        if (!cell) return "";
+        if (cell.classList.contains('fixed')) return cell.innerText;
+        var vD = cell.querySelector('.val-display');
+        return vD ? vD.innerHTML : "";
+    }
+
+    function checkWin() {
+        var full = true, error = false;
+        for (var r = 0; r < 9; r++) {
+            for (var c = 0; c < 9; c++) {
+                var val = getVal(r, c);
+                if (val === "") full = false;
+                if (val !== "" && isRedundant(r, c, val)) error = true;
+            }
+        }
+        if (full && !error) { 
+            var winMsg = document.getElementById('win-msg');
+            if (winMsg) winMsg.style.display = 'block'; 
+            clearInterval(timer); 
+            if (!gameWon) logExtremeWin();   // une seule inscription par partie
+            gameWon = true;
+            clearSavedGame();
+        }
+    }
+
+    (function() {
+        createTable(); 
+        var saved = readSavedGame();
+        if (saved) { loadGame(saved); }
+        else { initNewGame(17); setMode('digit'); }
+    })();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Les 20 principales stratégies du Sudoku</title>
+<style>
+  :root {
+    --bg: #f7f9fc;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --primary: #2563eb;
+    --primary-light: #dbeafe;
+    --accent: #f59e0b;
+    --accent-light: #fef3c7;
+    --green: #10b981;
+    --green-light: #d1fae5;
+    --red: #ef4444;
+    --red-light: #fee2e2;
+    --purple: #8b5cf6;
+    --purple-light: #ede9fe;
+    --border: #e5e7eb;
+    --shadow: 0 4px 14px rgba(0,0,0,0.06);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    font-size: 16px;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #7c3aed 100%);
+    color: white;
+    padding: 3rem 1.5rem 2.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 30%, rgba(255,255,255,0.12) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(255,255,255,0.10) 0, transparent 45%);
+  }
+  header h1 {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    position: relative;
+    letter-spacing: -0.5px;
+  }
+  header p {
+    margin: 0 auto;
+    max-width: 720px;
+    opacity: 0.92;
+    position: relative;
+    font-size: 1.05rem;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+  }
+
+  .toc {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 2.5rem;
+    border: 1px solid var(--border);
+  }
+  .toc h2 {
+    margin: 0 0 1rem;
+    font-size: 1.15rem;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 0.5rem;
+  }
+  .toc a {
+    display: block;
+    padding: 0.55rem 0.75rem;
+    border-radius: 8px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.92rem;
+    transition: all 0.15s;
+    border-left: 3px solid transparent;
+  }
+  .toc a:hover {
+    background: var(--primary-light);
+    border-left-color: var(--primary);
+    color: var(--primary);
+  }
+  .toc a .num {
+    display: inline-block;
+    width: 1.6rem;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  .global-toggle-bar {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+  }
+  .global-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.85rem;
+    color: var(--primary);
+    background: rgba(37,99,235,0.06);
+    border: 1px solid rgba(37,99,235,0.18);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 600;
+    font-family: inherit;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .global-toggle:hover {
+    background: rgba(37,99,235,0.12);
+    transform: translateY(-1px);
+  }
+  .global-toggle .eye { font-size: 0.95rem; }
+  .global-toggle .count {
+    font-weight: 500;
+    opacity: 0.75;
+    font-size: 0.78rem;
+  }
+
+  .strategy {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    scroll-margin-top: 1rem;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .strategy:hover {
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.10);
+  }
+  .strategy-header {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .strategy-num {
+    flex-shrink: 0;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--purple));
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.1rem;
+    box-shadow: 0 3px 8px rgba(37,99,235,0.3);
+  }
+  .strategy h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    color: var(--text);
+    flex: 1;
+  }
+  .badge {
+    display: inline-block;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .badge-repérage { background: var(--primary-light); color: var(--primary); }
+  .badge-placement { background: var(--green-light); color: #047857; }
+  .badge-interaction { background: var(--accent-light); color: #b45309; }
+  .badge-sousensemble { background: var(--purple-light); color: #6d28d9; }
+  .badge-poisson { background: #cffafe; color: #0e7490; }
+  .badge-chaine { background: #fce7f3; color: #be185d; }
+  .badge-unicite { background: #fef2f2; color: #b91c1c; }
+
+  .when {
+    background: var(--accent-light);
+    border-left: 4px solid var(--accent);
+    padding: 0.6rem 1rem;
+    border-radius: 0 8px 8px 0;
+    margin: 0.75rem 0 1rem;
+    font-size: 0.93rem;
+    color: #92400e;
+  }
+  .when strong { color: #78350f; }
+
+  .principle {
+    font-weight: 500;
+    margin-bottom: 0.75rem;
+  }
+
+  .example {
+    background: var(--green-light);
+    border-left: 4px solid var(--green);
+    padding: 0.7rem 1rem;
+    border-radius: 0 8px 8px 0;
+    margin: 0.75rem 0;
+    font-size: 0.95rem;
+  }
+  .example strong { color: #065f46; }
+
+  .counter {
+    background: var(--red-light);
+    border-left: 4px solid var(--red);
+    padding: 0.7rem 1rem;
+    border-radius: 0 8px 8px 0;
+    margin: 0.75rem 0;
+    font-size: 0.95rem;
+  }
+  .counter strong { color: #991b1b; }
+
+  .trap {
+    background: #fff7ed;
+    border-left: 4px solid #f97316;
+    padding: 0.7rem 1rem;
+    border-radius: 0 8px 8px 0;
+    margin: 0.75rem 0;
+    font-size: 0.93rem;
+  }
+  .trap strong { color: #9a3412; }
+
+  code {
+    background: #f1f5f9;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 0.9em;
+    color: #1e40af;
+  }
+  .candidate {
+    display: inline-block;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 4px;
+    padding: 0 0.35rem;
+    font-family: monospace;
+    color: #1e40af;
+    font-size: 0.9em;
+  }
+
+  .grid-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.4rem;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.82rem;
+    color: var(--primary);
+    background: rgba(37,99,235,0.08);
+    border: 1px solid rgba(37,99,235,0.2);
+    border-radius: 999px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s;
+    font-weight: 600;
+    font-family: inherit;
+  }
+  .grid-toggle:hover {
+    background: rgba(37,99,235,0.15);
+    transform: translateY(-1px);
+  }
+  .grid-toggle .eye { font-size: 0.95rem; }
+
+  .grid-wrap {
+    display: none;
+    margin: 0.8rem 0 0.2rem;
+    padding: 1rem;
+    background: #fafbfd;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    text-align: center;
+    animation: fadeIn 0.25s ease;
+  }
+  .grid-wrap.visible { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .sudoku {
+    display: inline-grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 0;
+    background: #1e293b;
+    padding: 2px;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  }
+  .sudoku .cell {
+    width: 2.4rem;
+    height: 2.4rem;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 1rem;
+    color: #1e293b;
+    position: relative;
+    border-right: 1px solid #cbd5e1;
+    border-bottom: 1px solid #cbd5e1;
+    font-family: 'Segoe UI', sans-serif;
+  }
+  .sudoku .cell:nth-child(9n) { border-right: none; }
+  .sudoku .cell:nth-child(n+73) { border-bottom: none; }
+  .sudoku .cell:nth-child(3n):not(:nth-child(9n)) { border-right: 2px solid #1e293b; }
+  .sudoku .cell:nth-child(n+19):nth-child(-n+27),
+  .sudoku .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid #1e293b; }
+
+  .sudoku .cell.given { color: #1e293b; background: #f8fafc; }
+  .sudoku .cell.hl-green { background: #bbf7d0; color: #14532d; }
+  .sudoku .cell.hl-red { background: #fecaca; color: #7f1d1d; }
+  .sudoku .cell.hl-yellow { background: #fef08a; color: #713f12; }
+  .sudoku .cell.hl-blue { background: #bfdbfe; color: #1e3a8a; }
+  .sudoku .cell.hl-purple { background: #ddd6fe; color: #4c1d95; }
+  .sudoku .cell.hl-orange { background: #fed7aa; color: #7c2d12; }
+
+  .sudoku .cell.candidates {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    font-size: 0.55rem;
+    font-weight: 600;
+    color: #475569;
+    padding: 1px;
+    line-height: 1;
+  }
+  .sudoku .cell.candidates span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sudoku .cell.candidates span.off {
+    color: #cbd5e1;
+    text-decoration: line-through;
+  }
+  .sudoku .cell.candidates span.on {
+    color: #1e40af;
+  }
+
+  .grid-legend {
+    margin-top: 0.8rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .grid-legend .lg {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .grid-legend .swatch {
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 3px;
+    border: 1px solid rgba(0,0,0,0.1);
+  }
+
+  .grid-caption {
+    margin-top: 0.6rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-style: italic;
+    max-width: 480px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  details {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+  }
+  details summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--primary);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  details summary::before {
+    content: "▸";
+    transition: transform 0.2s;
+    display: inline-block;
+  }
+  details[open] summary::before { transform: rotate(90deg); }
+  details summary::-webkit-details-marker { display: none; }
+
+  .training {
+    background: linear-gradient(135deg, #ede9fe, #dbeafe);
+    border-radius: 16px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+    border: 1px solid #c7d2fe;
+  }
+  .training h2 {
+    margin-top: 0;
+    color: var(--purple);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .training .q {
+    background: white;
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem;
+    margin: 0.6rem 0;
+    border-left: 4px solid var(--purple);
+  }
+  .training .q strong { color: var(--purple); }
+
+  .training details ul {
+    margin: 0.75rem 0 0 0;
+    padding-left: 0;
+    list-style: none;
+  }
+  .training details li {
+    margin-bottom: 0.75rem;
+  }
+
+  .checklist {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin: 2rem 0;
+  }
+  .checklist h2 {
+    margin-top: 0;
+    color: #047857;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .checklist ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .checklist li {
+    padding: 0.45rem 0;
+    padding-left: 1.75rem;
+    position: relative;
+  }
+  .checklist li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    color: var(--green);
+    font-weight: 700;
+  }
+
+  .algo {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .algo h2 {
+    margin-top: 0;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .algo ol {
+    padding-left: 1.3rem;
+  }
+  .algo li {
+    margin: 0.5rem 0;
+    padding-left: 0.3rem;
+  }
+
+  footer {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  .back-top {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    width: 2.8rem;
+    height: 2.8rem;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgba(37,99,235,0.4);
+    font-size: 1.2rem;
+    transition: transform 0.2s;
+    z-index: 100;
+  }
+  .back-top:hover { transform: translateY(-3px); }
+
+  @media (max-width: 640px) {
+    .strategy { padding: 1.25rem; }
+    .strategy-num { width: 2.2rem; height: 2.2rem; font-size: 1rem; }
+    .strategy h3 { font-size: 1.1rem; }
+    .toc-grid { grid-template-columns: 1fr; }
+    .sudoku .cell { width: 1.85rem; height: 1.85rem; font-size: 0.85rem; }
+    .sudoku .cell.candidates { font-size: 0.42rem; }
+    .global-toggle {
+      font-size: 0.75rem;
+      padding: 0.4rem 0.65rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧩 Les 20 principales stratégies du Sudoku</h1>
+  <p>Guide progressif, avec exemples, contre-exemples et ordre d'utilisation recommandé</p>
+</header>
+
+<div class="container">
+
+  <div class="toc" style="border-left: 4px solid var(--primary);">
+    <p style="margin:0; font-size:0.95rem;">
+      <strong>Périmètre.</strong> Sudoku classique 9 × 9, chiffres 1 à 9, un chiffre par ligne, colonne et bloc 3 × 3.
+      L'ordre ci-dessous est un <strong>ordre de recherche conseillé</strong>, pas une hiérarchie universelle de difficulté.
+      Certaines techniques se chevauchent. Après chaque placement ou élimination, revenez aux stratégies 1 à 4.
+    </p>
+  </div>
+
+  <div class="toc">
+    <h2>📖 Mode d'emploi et notation</h2>
+    <ul style="margin:0; padding-left:1.2rem;">
+      <li><code>LrCc</code> : case de ligne <em>r</em>, colonne <em>c</em>. Exemple : <code>L4C7</code>.</li>
+      <li><strong>B</strong> : bloc 3 × 3 ; <strong>unité</strong> : ligne, colonne ou bloc.</li>
+      <li><strong>Candidats</strong> : chiffres encore autorisés dans une case. <span class="candidate">{2,5}</span> signifie que seuls 2 et 5 restent possibles.</li>
+      <li><strong>Voir</strong> : deux cases se voient si elles partagent une ligne, une colonne ou un bloc.</li>
+      <li><strong>Lien fort</strong> pour un chiffre dans une unité : il n'y reste que deux positions candidates ; l'une des deux doit contenir ce chiffre.</li>
+      <li><strong>Lien faible</strong> : deux cases se voient et ne peuvent pas toutes deux contenir le même chiffre.</li>
+    </ul>
+    <p style="font-size:0.9rem; color:var(--muted); margin-bottom:0;">
+      Dans les exemples, les positions et candidats indiqués sont des <strong>situations locales hypothétiques</strong>,
+      destinées à illustrer une déduction, et non des grilles complètes certifiées.
+      Les grilles ci-dessous sont des <strong>illustrations schématiques</strong> : seules les cases colorées sont significatives,
+      les autres sont laissées vides ou avec un contenu minimal pour ne pas surcharger.
+      Une élimination n'est valide que si toutes les conditions indiquées sont vérifiées dans votre grille réelle.
+    </p>
+  </div>
+
+  <div class="toc">
+    <h2>🗂️ Parcours recommandé</h2>
+    <div class="toc-grid">
+      <a href="#s1"><span class="num">1.</span> Balayage croisé</a>
+      <a href="#s2"><span class="num">2.</span> Dernière case manquante</a>
+      <a href="#s3"><span class="num">3.</span> Candidat unique apparent</a>
+      <a href="#s4"><span class="num">4.</span> Candidat unique caché</a>
+      <a href="#s5"><span class="num">5.</span> Candidats verrouillés : pointage</a>
+      <a href="#s6"><span class="num">6.</span> Candidats verrouillés : revendication</a>
+      <a href="#s7"><span class="num">7.</span> Paire nue</a>
+      <a href="#s8"><span class="num">8.</span> Paire cachée</a>
+      <a href="#s9"><span class="num">9.</span> Triplet nu</a>
+      <a href="#s10"><span class="num">10.</span> Triplet caché</a>
+      <a href="#s11"><span class="num">11.</span> Quadruplet nu</a>
+      <a href="#s12"><span class="num">12.</span> Quadruplet caché</a>
+      <a href="#s13"><span class="num">13.</span> X-Wing</a>
+      <a href="#s14"><span class="num">14.</span> XY-Wing</a>
+      <a href="#s15"><span class="num">15.</span> XYZ-Wing</a>
+      <a href="#s16"><span class="num">16.</span> Skyscraper</a>
+      <a href="#s17"><span class="num">17.</span> Two-String Kite</a>
+      <a href="#s18"><span class="num">18.</span> Swordfish</a>
+      <a href="#s19"><span class="num">19.</span> Coloration simple</a>
+      <a href="#s20"><span class="num">20.</span> Rectangle unique (type 1)</a>
+    </div>
+    <div class="global-toggle-bar">
+      <button class="global-toggle" id="globalToggle" aria-pressed="false">
+        <span class="eye">👁</span>
+        <span class="label">Afficher toutes les grilles de sudoku</span>
+        <span class="count">(0 / 48)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ 1 ============ -->
+  <section class="strategy" id="s1">
+    <div class="strategy-header">
+      <div class="strategy-num">1</div>
+      <h3>Balayage croisé (cross-hatching)</h3>
+      <span class="badge badge-repérage">Repérage</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> dès le début, pour chaque chiffre de 1 à 9, bloc après bloc.</div>
+    <p class="principle"><strong>Principe.</strong> Les chiffres déjà placés dans les lignes et colonnes traversant un bloc interdisent ce même chiffre dans certaines cases de ce bloc. On cherche à réduire ses emplacements possibles à un seul.</p>
+    <p><strong>Méthode.</strong> (1) Choisir un chiffre, par exemple 7. (2) Observer un bloc qui ne contient pas encore 7. (3) Barrer mentalement les cases du bloc situées sur des lignes ou colonnes contenant déjà un 7. (4) Si une seule case demeure, placer 7.</p>
+    <div class="example"><strong>Exemple.</strong> Dans le bloc supérieur gauche (L1–L3, C1–C3), les 7 déjà placés dans d'autres blocs excluent toutes les cases sauf L2C3. Donc <strong>L2C3 = 7</strong>.
+      <div class="grid-wrap" id="g1"></div>
+      <button class="grid-toggle" data-grid="g1"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si L2C3 <em>et</em> L3C1 restent possibles, on ne peut pas choisir arbitrairement L2C3. Le balayage n'a pas encore produit de placement.
+      <div class="grid-wrap" id="g1b"></div>
+      <button class="grid-toggle" data-grid="g1b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Ne pas oublier les chiffres déjà présents dans les blocs voisins, mais surtout vérifier les <strong>trois contraintes</strong> (ligne, colonne, bloc) avant de placer.</div>
+  </section>
+
+  <!-- ============ 2 ============ -->
+  <section class="strategy" id="s2">
+    <div class="strategy-header">
+      <div class="strategy-num">2</div>
+      <h3>Dernière case manquante (full house)</h3>
+      <span class="badge badge-placement">Placement direct</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> en permanence après chaque placement.</div>
+    <p class="principle"><strong>Principe.</strong> Une unité comportant huit chiffres placés a son neuvième chiffre imposé.</p>
+    <div class="example"><strong>Exemple.</strong> La ligne 4 contient <code>1, 2, 3, 4, 5, 6, 8, 9</code> et une seule case vide L4C7. Le chiffre absent est 7 : <strong>L4C7 = 7</strong>.
+      <div class="grid-wrap" id="g2"></div>
+      <button class="grid-toggle" data-grid="g2"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si la ligne 4 possède <strong>deux</strong> cases vides et manque 3 et 7, le simple fait de connaître les deux chiffres manquants ne dit pas lequel va dans quelle case.
+      <div class="grid-wrap" id="g2b"></div>
+      <button class="grid-toggle" data-grid="g2b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Une ligne avec une seule case vide est un cas particulier du candidat unique caché ; il est toutefois plus rapide à repérer visuellement.</div>
+  </section>
+
+  <!-- ============ 3 ============ -->
+  <section class="strategy" id="s3">
+    <div class="strategy-header">
+      <div class="strategy-num">3</div>
+      <h3>Candidat unique apparent (naked single)</h3>
+      <span class="badge badge-placement">Placement direct</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> dès que les candidats sont notés ou recalculés.</div>
+    <p class="principle"><strong>Principe.</strong> Une case ne peut recevoir qu'un chiffre compatible avec sa ligne, sa colonne et son bloc.</p>
+    <div class="example"><strong>Exemple.</strong> Après exclusions, L5C5 a pour candidats <span class="candidate">{4}</span>. Donc <strong>L5C5 = 4</strong>, même si plusieurs autres cases de sa ligne sont vides.
+      <div class="grid-wrap" id="g3"></div>
+      <button class="grid-toggle" data-grid="g3"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> L5C5 a <span class="candidate">{4,8}</span> : 4 est plausible mais <strong>pas certain</strong>. Il faut une autre déduction.
+      <div class="grid-wrap" id="g3b"></div>
+      <button class="grid-toggle" data-grid="g3b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Ne pas confondre « seul candidat de la case » et « seul emplacement d'un chiffre dans une unité » (stratégie 4).</div>
+  </section>
+
+  <!-- ============ 4 ============ -->
+  <section class="strategy" id="s4">
+    <div class="strategy-header">
+      <div class="strategy-num">4</div>
+      <h3>Candidat unique caché (hidden single)</h3>
+      <span class="badge badge-placement">Placement direct</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> systématiquement dans chaque ligne, colonne et bloc.</div>
+    <p class="principle"><strong>Principe.</strong> Un chiffre peut être le seul emplacement possible dans une unité, même si sa case possède plusieurs candidats.</p>
+    <div class="example"><strong>Exemple.</strong> Sur la ligne 6, le 9 ne figure parmi les candidats que de L6C2, dont la liste est <span class="candidate">{2,5,9}</span>. Alors <strong>L6C2 = 9</strong>.
+      <div class="grid-wrap" id="g4"></div>
+      <button class="grid-toggle" data-grid="g4"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si L6C2 <strong>et</strong> L6C8 autorisent 9, aucun des deux n'est un 9 caché sur cette ligne. Peut-être existe-t-il un unique caché dans une colonne ou un bloc, mais cela doit être vérifié séparément.
+      <div class="grid-wrap" id="g4b"></div>
+      <button class="grid-toggle" data-grid="g4b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> « Le 9 apparaît deux fois sur la ligne » n'empêche pas qu'il soit unique dans le bloc ; précisez toujours l'unité étudiée.</div>
+  </section>
+
+  <!-- ============ 5 ============ -->
+  <section class="strategy" id="s5">
+    <div class="strategy-header">
+      <div class="strategy-num">5</div>
+      <h3>Candidats verrouillés : pointage (pointing pair/triple)</h3>
+      <span class="badge badge-interaction">Interaction bloc-ligne</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> après les singles, avant les paires.</div>
+    <p class="principle"><strong>Principe.</strong> Si, dans un bloc, toutes les positions possibles d'un chiffre sont alignées sur <strong>une même ligne</strong> (ou colonne), ce chiffre ne peut apparaître ailleurs sur cette ligne (ou colonne), hors du bloc.</p>
+    <div class="example"><strong>Exemple.</strong> Dans le bloc supérieur gauche, les seuls candidats 5 sont L2C1 et L2C3. Le 5 du bloc sera forcément sur L2. On peut donc <strong>retirer 5 de L2C5 et L2C8</strong>, s'il y est candidat.
+      <div class="grid-wrap" id="g5"></div>
+      <button class="grid-toggle" data-grid="g5"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si L3C2 est également candidat 5 dans ce bloc, les candidats ne sont plus tous sur L2 : aucune élimination par pointage sur L2 n'est autorisée.
+      <div class="grid-wrap" id="g5b"></div>
+      <button class="grid-toggle" data-grid="g5b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Les deux ou trois candidats doivent être dans <strong>le même bloc</strong> et alignés ; ne les supprimez pas à l'intérieur de ce bloc.</div>
+  </section>
+
+  <!-- ============ 6 ============ -->
+  <section class="strategy" id="s6">
+    <div class="strategy-header">
+      <div class="strategy-num">6</div>
+      <h3>Candidats verrouillés : revendication (claiming / box-line reduction)</h3>
+      <span class="badge badge-interaction">Interaction ligne-bloc</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> juste après le pointage.</div>
+    <p class="principle"><strong>Principe.</strong> Si tous les emplacements possibles d'un chiffre dans une ligne (ou colonne) sont dans <strong>un seul bloc</strong>, le chiffre est réservé à ce bloc ; on l'élimine des autres cases du bloc, hors de cette ligne (ou colonne).</p>
+    <div class="example"><strong>Exemple.</strong> Sur L5, le 8 ne peut être qu'en L5C4 ou L5C6, toutes deux dans le bloc central. On retire 8 des autres cases du bloc central, par exemple <strong>L4C5</strong> et <strong>L6C4</strong>, si elles le portent.
+      <div class="grid-wrap" id="g6"></div>
+      <button class="grid-toggle" data-grid="g6"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si L5C9 autorise aussi 8, le 8 de L5 n'est pas confiné au bloc central. La revendication échoue.
+      <div class="grid-wrap" id="g6b"></div>
+      <button class="grid-toggle" data-grid="g6b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Pointage : on part du <strong>bloc</strong> vers la ligne/colonne. Revendication : on part de la <strong>ligne/colonne</strong> vers le bloc.</div>
+  </section>
+
+  <!-- ============ 7 ============ -->
+  <section class="strategy" id="s7">
+    <div class="strategy-header">
+      <div class="strategy-num">7</div>
+      <h3>Paire nue (naked pair)</h3>
+      <span class="badge badge-sousensemble">Sous-ensemble</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> lorsque deux cases d'une même unité ont exactement les mêmes deux candidats.</div>
+    <p class="principle"><strong>Principe.</strong> Deux cases d'une unité contenant chacune <span class="candidate">{a,b}</span> occupent nécessairement a et b, dans un ordre inconnu. On supprime a et b des <strong>autres</strong> cases de cette unité.</p>
+    <div class="example"><strong>Exemple.</strong> Sur L4 : L4C2 <span class="candidate">{3,8}</span> et L4C7 <span class="candidate">{3,8}</span>. Alors L4C5 <span class="candidate">{1,3,8,9}</span> devient <strong><span class="candidate">{1,9}</span></strong>.
+      <div class="grid-wrap" id="g7"></div>
+      <button class="grid-toggle" data-grid="g7"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> L4C2 <span class="candidate">{3,8}</span> et L4C7 <span class="candidate">{3,8,9}</span> ne forment <strong>pas</strong> une paire nue. La seconde case pourrait être 9.
+      <div class="grid-wrap" id="g7b"></div>
+      <button class="grid-toggle" data-grid="g7b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Deux cases partageant un bloc et une ligne peuvent produire des éliminations dans <strong>les deux unités</strong> ; mais deux cases ne partageant aucune unité ne constituent pas une paire.</div>
+  </section>
+
+  <!-- ============ 8 ============ -->
+  <section class="strategy" id="s8">
+    <div class="strategy-header">
+      <div class="strategy-num">8</div>
+      <h3>Paire cachée (hidden pair)</h3>
+      <span class="badge badge-sousensemble">Sous-ensemble</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> quand deux chiffres n'apparaissent que dans les mêmes deux cases d'une unité.</div>
+    <p class="principle"><strong>Principe.</strong> Si a et b ne peuvent se placer que dans les cases X et Y d'une unité, ces deux cases sont réservées à a et b ; leurs autres candidats sont supprimés.</p>
+    <div class="example"><strong>Exemple.</strong> Dans C6, les chiffres 2 et 7 ne sont candidats qu'en L3C6 et L8C6. Si ces cases ont <span class="candidate">{2,4,7}</span> et <span class="candidate">{2,7,9}</span>, elles deviennent <strong><span class="candidate">{2,7}</span> et <span class="candidate">{2,7}</span></strong>.
+      <div class="grid-wrap" id="g8"></div>
+      <button class="grid-toggle" data-grid="g8"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si 7 est aussi possible en L5C6, la paire cachée 2/7 n'est pas établie.
+      <div class="grid-wrap" id="g8b"></div>
+      <button class="grid-toggle" data-grid="g8b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Une paire cachée élimine <strong>dans les deux cases de la paire</strong>, contrairement à la paire nue, qui élimine <strong>ailleurs dans l'unité</strong>.</div>
+  </section>
+
+  <!-- ============ 9 ============ -->
+  <section class="strategy" id="s9">
+    <div class="strategy-header">
+      <div class="strategy-num">9</div>
+      <h3>Triplet nu (naked triple)</h3>
+      <span class="badge badge-sousensemble">Sous-ensemble</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> après les paires, lorsque trois cases d'une unité se partagent exactement trois chiffres.</div>
+    <p class="principle"><strong>Principe.</strong> Trois cases dont l'union des candidats est exactement <span class="candidate">{a,b,c}</span> réservent ces trois chiffres. Chaque case peut avoir deux ou trois candidats ; les trois listes n'ont pas besoin d'être identiques.</p>
+    <div class="example"><strong>Exemple.</strong> Sur L7 : L7C1 <span class="candidate">{1,4}</span>, L7C5 <span class="candidate">{1,4,9}</span>, L7C9 <span class="candidate">{4,9}</span>. L'union est <span class="candidate">{1,4,9}</span>. L7C3 <span class="candidate">{2,4,9}</span> devient <strong><span class="candidate">{2}</span></strong>.
+      <div class="grid-wrap" id="g9"></div>
+      <button class="grid-toggle" data-grid="g9"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si L7C5 est <span class="candidate">{1,4,8,9}</span>, l'union des trois cases a quatre chiffres : ce n'est pas un triplet nu.
+      <div class="grid-wrap" id="g9b"></div>
+      <button class="grid-toggle" data-grid="g9b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Les trois cases doivent appartenir à <strong>une même unité</strong>. Ne cherchez pas obligatoirement trois listes identiques.</div>
+  </section>
+
+  <!-- ============ 10 ============ -->
+  <section class="strategy" id="s10">
+    <div class="strategy-header">
+      <div class="strategy-num">10</div>
+      <h3>Triplet caché (hidden triple)</h3>
+      <span class="badge badge-sousensemble">Sous-ensemble</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> quand trois chiffres n'apparaissent que dans trois cases d'une unité.</div>
+    <p class="principle"><strong>Principe.</strong> Trois chiffres a, b, c ont, à eux trois, exactement trois cases possibles dans une unité, et chacun doit y apparaître. On élimine les autres candidats de ces trois cases.</p>
+    <div class="example"><strong>Exemple.</strong> Sur C4, les candidats 2, 5 et 8 n'apparaissent que dans L1C4 <span class="candidate">{2,5,7}</span>, L5C4 <span class="candidate">{2,6,8}</span> et L9C4 <span class="candidate">{5,8,9}</span>. On obtient <strong><span class="candidate">{2,5}</span>, <span class="candidate">{2,8}</span>, <span class="candidate">{5,8}</span></strong>.
+      <div class="grid-wrap" id="g10"></div>
+      <button class="grid-toggle" data-grid="g10"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si 8 est aussi candidat en L7C4, les trois chiffres ne sont plus confinés aux trois cases : le triplet caché annoncé n'est pas valide.
+      <div class="grid-wrap" id="g10b"></div>
+      <button class="grid-toggle" data-grid="g10b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Vérifiez l'absence des trois chiffres dans <strong>toutes les autres cases de l'unité</strong>, pas seulement la ressemblance des trois listes.</div>
+  </section>
+
+  <!-- ============ 11 ============ -->
+  <section class="strategy" id="s11">
+    <div class="strategy-header">
+      <div class="strategy-num">11</div>
+      <h3>Quadruplet nu (naked quad)</h3>
+      <span class="badge badge-sousensemble">Sous-ensemble</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> seulement si les techniques plus rapides ne donnent rien.</div>
+    <p class="principle"><strong>Principe.</strong> Quatre cases d'une unité ont, ensemble, exactement quatre candidats distincts. Elles réservent ces quatre chiffres ; on les retire des autres cases de l'unité.</p>
+    <div class="example"><strong>Exemple.</strong> Sur L2, quatre cases ont <span class="candidate">{1,3}</span>, <span class="candidate">{1,5}</span>, <span class="candidate">{3,7}</span> et <span class="candidate">{5,7}</span>. Leur union est <span class="candidate">{1,3,5,7}</span>. Une autre case L2C9 <span class="candidate">{2,5,7,8}</span> devient <strong><span class="candidate">{2,8}</span></strong>.
+      <div class="grid-wrap" id="g11"></div>
+      <button class="grid-toggle" data-grid="g11"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si l'une des quatre cases contient aussi 9, l'union comporte cinq chiffres ; la justification du quadruplet nu disparaît.
+      <div class="grid-wrap" id="g11b"></div>
+      <button class="grid-toggle" data-grid="g11b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Un quadruplet ne nécessite pas quatre candidats par case. Les quatre cases doivent être distinctes et dans une même unité.</div>
+  </section>
+
+  <!-- ============ 12 ============ -->
+  <section class="strategy" id="s12">
+    <div class="strategy-header">
+      <div class="strategy-num">12</div>
+      <h3>Quadruplet caché (hidden quad)</h3>
+      <span class="badge badge-sousensemble">Sous-ensemble</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> en dernier parmi les sous-ensembles, car il est souvent difficile à voir.</div>
+    <p class="principle"><strong>Principe.</strong> Quatre chiffres ne sont possibles que dans les mêmes quatre cases d'une unité (leur ensemble de positions a exactement quatre cases). On supprime tous les autres candidats de ces quatre cases.</p>
+    <div class="example"><strong>Exemple.</strong> Dans C8, les chiffres <span class="candidate">{1,3,6,9}</span> sont confinés aux lignes 1, 3, 6 et 9. Les cases ont respectivement <span class="candidate">{1,3,4}</span>, <span class="candidate">{3,6,8}</span>, <span class="candidate">{1,6,9}</span>, <span class="candidate">{2,6,9}</span>. Après nettoyage : <strong><span class="candidate">{1,3}</span>, <span class="candidate">{3,6}</span>, <span class="candidate">{1,6,9}</span>, <span class="candidate">{6,9}</span></strong>.
+      <div class="grid-wrap" id="g12"></div>
+      <button class="grid-toggle" data-grid="g12"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si le 9 reste également possible en L4C8, les quatre chiffres ne sont pas confinés aux quatre cases indiquées.
+      <div class="grid-wrap" id="g12b"></div>
+      <button class="grid-toggle" data-grid="g12b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> L'union des <strong>positions</strong> des quatre chiffres doit avoir taille quatre. Ne confondez pas avec un quadruplet nu, où l'on regarde l'union des <strong>valeurs candidates</strong> des quatre cases.</div>
+  </section>
+
+  <!-- ============ 13 ============ -->
+  <section class="strategy" id="s13">
+    <div class="strategy-header">
+      <div class="strategy-num">13</div>
+      <h3>X-Wing</h3>
+      <span class="badge badge-poisson">Motif de poisson</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> après les interactions bloc-ligne et les sous-ensembles usuels ; rechercher chiffre par chiffre.</div>
+    <p class="principle"><strong>Principe.</strong> Pour un chiffre x, deux lignes possèdent chacune <strong>exactement deux positions possibles</strong>, dans les <strong>mêmes deux colonnes</strong>. Les deux x seront répartis en diagonale entre ces quatre coins. On élimine x des autres cases de ces deux colonnes. Le raisonnement symétrique part de deux colonnes et élimine sur les lignes.</p>
+    <div class="example">
+      <strong>Exemple détaillé.</strong> Pour le chiffre 5 :
+      <ul style="margin:0.5rem 0 0.5rem 1.2rem;">
+        <li>Sur L2, seuls L2C3 et L2C8 autorisent 5.</li>
+        <li>Sur L7, seuls L7C3 et L7C8 autorisent 5.</li>
+        <li>Cas A : L2C3 = 5, donc L7C8 = 5.</li>
+        <li>Cas B : L2C8 = 5, donc L7C3 = 5.</li>
+        <li>Dans <strong>les deux cas</strong>, C3 et C8 ont déjà leur 5 dans L2/L7. On retire donc 5 de <strong>L1C3, L4C3, L5C8</strong>, etc., si ces cases sont candidates.</li>
+      </ul>
+      <div class="grid-wrap" id="g13"></div>
+      <button class="grid-toggle" data-grid="g13"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple 1.</strong> Si L7 autorise aussi 5 en C5, elle a trois positions : le X-Wing <strong>classique</strong> basé sur L2/L7 n'existe pas.
+      <div class="grid-wrap" id="g13b"></div>
+      <button class="grid-toggle" data-grid="g13b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple 2.</strong> Si L2 a C3/C8 et L7 a C3/C9, les deux paires ne sont pas alignées sur les mêmes colonnes.
+      <div class="grid-wrap" id="g13c"></div>
+      <button class="grid-toggle" data-grid="g13c"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple 3.</strong> Quatre coins visuellement rectangulaires ne suffisent pas si l'un des coins n'a pas le candidat 5.
+      <div class="grid-wrap" id="g13d"></div>
+      <button class="grid-toggle" data-grid="g13d"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Pièges.</strong> Ne retirez jamais le candidat des <strong>quatre coins</strong>. Un X-Wing peut être valide sans produire d'élimination nouvelle. Un rectangle n'a pas besoin d'être carré ni de traverser quatre blocs distincts.</div>
+  </section>
+
+  <!-- ============ 14 ============ -->
+  <section class="strategy" id="s14">
+    <div class="strategy-header">
+      <div class="strategy-num">14</div>
+      <h3>XY-Wing</h3>
+      <span class="badge badge-poisson">Pivot et ailes</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> chercher un pivot à deux candidats relié à deux autres cases à deux candidats.</div>
+    <p class="principle"><strong>Principe.</strong> Trois cases bivaleurs : pivot <span class="candidate">{x,y}</span>, aile A <span class="candidate">{x,z}</span>, aile B <span class="candidate">{y,z}</span>. Le pivot voit les deux ailes. Si le pivot vaut x, l'aile B doit valoir z ; s'il vaut y, l'aile A doit valoir z. <strong>Au moins une aile vaut z</strong>. Toute case qui voit <strong>les deux ailes</strong> perd z.</p>
+    <div class="example"><strong>Exemple.</strong> Pivot L5C5 <span class="candidate">{2,7}</span> ; aile A L5C2 <span class="candidate">{2,9}</span> ; aile B L8C5 <span class="candidate">{7,9}</span>. L8C2 voit A (colonne 2) et B (ligne 8). Donc <strong>retirer 9 de L8C2</strong>, s'il y figure.
+      <div class="grid-wrap" id="g14"></div>
+      <button class="grid-toggle" data-grid="g14"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si l'aile B a <span class="candidate">{7,9,4}</span>, le raisonnement « si pivot = 2, alors B = 9 » échoue : B pourrait valoir 4.
+      <div class="grid-wrap" id="g14b"></div>
+      <button class="grid-toggle" data-grid="g14b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> La cible doit voir <strong>les deux ailes</strong>, pas seulement le pivot ; les ailes n'ont pas besoin de se voir.</div>
+  </section>
+
+  <!-- ============ 15 ============ -->
+  <section class="strategy" id="s15">
+    <div class="strategy-header">
+      <div class="strategy-num">15</div>
+      <h3>XYZ-Wing</h3>
+      <span class="badge badge-poisson">Pivot et ailes</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> chercher un pivot à trois candidats et deux ailes bivaleurs.</div>
+    <p class="principle"><strong>Principe.</strong> Pivot <span class="candidate">{x,y,z}</span> ; aile A <span class="candidate">{x,z}</span> ; aile B <span class="candidate">{y,z}</span>. Le pivot voit les deux ailes. Quel que soit le chiffre du pivot, <strong>au moins l'une des trois cases vaut z</strong>. Une case qui voit <strong>pivot ET les deux ailes</strong> ne peut donc pas contenir z.</p>
+    <div class="example"><strong>Exemple.</strong> Pivot L5C5 <span class="candidate">{2,7,9}</span> ; aile A L5C4 <span class="candidate">{2,9}</span> ; aile B L4C5 <span class="candidate">{7,9}</span>. La cible L4C4 voit les trois cases (même bloc central, et lignes/colonnes). Donc <strong>retirer 9 de L4C4</strong>.
+      <div class="grid-wrap" id="g15"></div>
+      <button class="grid-toggle" data-grid="g15"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Une case L5C8 qui voit le pivot et l'aile A, mais <strong>pas</strong> l'aile B, ne perd pas nécessairement 9.
+      <div class="grid-wrap" id="g15b"></div>
+      <button class="grid-toggle" data-grid="g15b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Contrairement au XY-Wing, la cible doit voir <strong>les trois</strong> cases. Les deux ailes doivent avoir exactement deux candidats.</div>
+  </section>
+
+  <!-- ============ 16 ============ -->
+  <section class="strategy" id="s16">
+    <div class="strategy-header">
+      <div class="strategy-num">16</div>
+      <h3>Skyscraper</h3>
+      <span class="badge badge-chaine">Liens forts</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> pour un chiffre apparaissant exactement deux fois dans plusieurs lignes (ou colonnes).</div>
+    <p class="principle"><strong>Principe.</strong> Deux lignes ont chacune un lien fort pour x. Une extrémité de chaque lien se trouve dans <strong>la même colonne</strong> : ce sont les « bases ». Les deux autres extrémités, les « toits », sont dans des colonnes différentes. Au moins un toit doit être x ; une case voyant les <strong>deux toits</strong> ne peut être x.</p>
+    <div class="example"><strong>Exemple.</strong> Pour 6 : L2 n'autorise 6 qu'en C2/C7 ; L5 qu'en C2/C9. Les bases L2C2 et L5C2 partagent C2. Les toits sont L2C7 et L5C9. Si L2C7 n'est pas 6, alors L2C2 = 6, L5C2 ≠ 6 et L5C9 = 6. Ainsi <strong>au moins un toit vaut 6</strong>. Une cible qui voit les deux toits peut perdre 6 : <strong>L4C7</strong> voit L2C7 par colonne et L5C9 par bloc central droit. Elle perd 6.
+      <div class="grid-wrap" id="g16"></div>
+      <button class="grid-toggle" data-grid="g16"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si L5 a aussi un candidat 6 en C4, le lien fort L5C2/L5C9 n'existe plus : la déduction échoue.
+      <div class="grid-wrap" id="g16b"></div>
+      <button class="grid-toggle" data-grid="g16b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Vérifiez géométriquement que la cible voit <strong>les deux toits</strong> ; un simple voisinage visuel ne suffit pas.</div>
+  </section>
+
+  <!-- ============ 17 ============ -->
+  <section class="strategy" id="s17">
+    <div class="strategy-header">
+      <div class="strategy-num">17</div>
+      <h3>Two-String Kite</h3>
+      <span class="badge badge-chaine">Liens forts</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> quand un chiffre a un lien fort sur une ligne et un autre sur une colonne.</div>
+    <p class="principle"><strong>Principe.</strong> Pour x, une ligne contient exactement deux candidats A/B, une colonne exactement deux candidats C/D. Une extrémité de chaque lien (A et C) partage un <strong>même bloc</strong>, sans être la même case. Ces deux extrémités ne peuvent pas être x simultanément. Si A n'est pas x, B l'est ; si C n'est pas x, D l'est. Donc au moins une des <strong>extrémités libres B/D</strong> vaut x. Une cible voyant B et D perd x.</p>
+    <div class="example"><strong>Exemple.</strong> Pour 4, L2 n'a que L2C2 (A) et L2C8 (B). C3 n'a que L1C3 (C) et L7C3 (D). A et C partagent le bloc supérieur gauche. La cible <strong>L7C8</strong> voit B par colonne 8 et D par ligne 7 : retirer 4 de L7C8.
+      <div class="grid-wrap" id="g17"></div>
+      <button class="grid-toggle" data-grid="g17"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si L2C5 autorise aussi 4, le lien fort de L2 est cassé. Si A et C ne se voient pas, le raisonnement ne fonctionne pas non plus.
+      <div class="grid-wrap" id="g17b"></div>
+      <button class="grid-toggle" data-grid="g17b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> La ligne et la colonne utilisées ne doivent pas être confondues avec deux lignes (ce serait une autre structure, par exemple Skyscraper).</div>
+  </section>
+
+  <!-- ============ 18 ============ -->
+  <section class="strategy" id="s18">
+    <div class="strategy-header">
+      <div class="strategy-num">18</div>
+      <h3>Swordfish</h3>
+      <span class="badge badge-poisson">Motif de poisson</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> si les X-Wing n'aboutissent pas, en examinant trois lignes ou trois colonnes.</div>
+    <p class="principle"><strong>Principe.</strong> Pour un chiffre x, choisir trois lignes. Dans chacune, x est candidat dans <strong>deux ou trois colonnes</strong>, et l'union de ces colonnes est <strong>exactement trois colonnes</strong>. Les trois x de ces lignes occupent forcément ces trois colonnes, un par colonne. On élimine x des autres lignes de ces trois colonnes. Version symétrique en partant de trois colonnes.</p>
+    <div class="example"><strong>Exemple.</strong> Pour 8 : L1 → C2/C5 ; L4 → C2/C9 ; L7 → C5/C9. Les trois lignes n'utilisent que C2/C5/C9. Retirer 8 de <strong>L2C2, L6C5 et L9C9</strong>, si présent.
+      <div class="grid-wrap" id="g18"></div>
+      <button class="grid-toggle" data-grid="g18"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Si L7 a aussi 8 en C8, l'union atteint quatre colonnes : ce n'est pas ce Swordfish classique.
+      <div class="grid-wrap" id="g18b"></div>
+      <button class="grid-toggle" data-grid="g18b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Les positions n'ont pas à être identiques sur les trois lignes. L'essentiel est <strong>trois lignes, trois colonnes au total</strong>, et aucune autre position du chiffre sur ces lignes.</div>
+  </section>
+
+  <!-- ============ 19 ============ -->
+  <section class="strategy" id="s19">
+    <div class="strategy-header">
+      <div class="strategy-num">19</div>
+      <h3>Coloration simple (simple coloring)</h3>
+      <span class="badge badge-chaine">Chaînes de liens forts</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> quand plusieurs liens forts d'un même chiffre s'enchaînent.</div>
+    <p class="principle"><strong>Principe.</strong> Pour un chiffre x, relier les deux seules positions possibles de x dans chaque unité. Colorier alternativement les extrémités de ces <strong>liens forts</strong> en couleur A et B. Dans une composante cohérente, toutes les cases de couleur A ont la même valeur logique (x ou non-x), et les B la valeur opposée.</p>
+    <p><strong>Deux règles utiles.</strong></p>
+    <ol style="margin:0.5rem 0 0.5rem 1.2rem;">
+      <li><strong>Piège de couleur (color trap)</strong> : une case non colorée qui voit <strong>une case A et une case B de la même composante</strong> ne peut pas être x.</li>
+      <li><strong>Contradiction de couleur (color wrap)</strong> : si deux cases de <strong>même couleur</strong> se voient, cette couleur ne peut pas représenter x ; on retire x de toutes les cases de cette couleur dans la composante.</li>
+    </ol>
+    <div class="example"><strong>Exemple de piège.</strong> Pour le 7, une chaîne valide de liens forts a coloré L2C2 en A et L8C8 en B. Une cible L5C5 ne voit ni l'une ni l'autre : <strong>aucune élimination</strong>. En revanche, si les extrémités opposées sont L4C2 (A) et L5C3 (B), la cible L4C3 voit A par ligne et B par colonne ; elle perd 7.
+      <div class="grid-wrap" id="g19"></div>
+      <button class="grid-toggle" data-grid="g19"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple.</strong> Deux candidats 7 de couleurs opposées appartenant à <strong>deux chaînes indépendantes</strong> ne suffisent pas : leur opposition n'a pas été établie.
+      <div class="grid-wrap" id="g19b"></div>
+      <button class="grid-toggle" data-grid="g19b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="trap"><strong>Piège.</strong> Ne coloriez pas alternativement le long de simples liens faibles ; la propagation A/B décrite ici exige des <strong>liens forts</strong>. Ne supposez pas que deux couleurs provenant de composantes différentes sont liées.</div>
+  </section>
+
+  <!-- ============ 20 ============ -->
+  <section class="strategy" id="s20">
+    <div class="strategy-header">
+      <div class="strategy-num">20</div>
+      <h3>Rectangle unique, type 1 (Unique Rectangle)</h3>
+      <span class="badge badge-unicite">Unicité</span>
+    </div>
+    <div class="when"><strong>Quand l'essayer :</strong> en dernier recours, <strong>seulement si l'on suppose que la grille possède une solution unique</strong>.</div>
+    <p class="principle"><strong>Principe.</strong> Quatre cases forment les coins de deux lignes × deux colonnes et occupent <strong>exactement deux blocs 3 × 3</strong>. Trois coins ont exactement <span class="candidate">{a,b}</span> ; le quatrième a <span class="candidate">{a,b,c,…}</span>. Si le quatrième valait a ou b, les quatre coins formeraient un « rectangle mortel » où a et b pourraient être échangés, produisant deux solutions. Sous l'hypothèse d'unicité, on retire a et b du quatrième coin.</p>
+    <div class="example"><strong>Exemple.</strong> L2C1 <span class="candidate">{3,8}</span>, L2C4 <span class="candidate">{3,8}</span>, L3C1 <span class="candidate">{3,8}</span>, L3C4 <span class="candidate">{3,8,9}</span>. Ces quatre cases sont dans deux blocs supérieurs adjacents. Si la grille a une solution unique, <strong>L3C4 = 9</strong>.
+      <div class="grid-wrap" id="g20"></div>
+      <button class="grid-toggle" data-grid="g20"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple 1.</strong> Si le quatrième coin est <span class="candidate">{3,8}</span> lui aussi, le motif ne donne <strong>aucun candidat supplémentaire à conserver</strong> ; dans une grille à solution unique, un tel rectangle entièrement bivaleur signale plutôt une incohérence dans les candidats ou les hypothèses.
+      <div class="grid-wrap" id="g20b"></div>
+      <button class="grid-toggle" data-grid="g20b"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple 2.</strong> Si les quatre coins occupent <strong>quatre blocs différents</strong>, la permutation des deux chiffres peut modifier la composition des blocs ; le raisonnement d'unicité ne s'applique pas tel quel.
+      <div class="grid-wrap" id="g20c"></div>
+      <button class="grid-toggle" data-grid="g20c"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="counter"><strong>Contre-exemple 3.</strong> Pour une grille admettant plusieurs solutions, cette stratégie n'est pas logiquement autorisée.</div>
+    <div class="trap"><strong>Piège.</strong> C'est une <strong>technique conditionnelle à l'unicité</strong>, contrairement aux 19 précédentes. Ne l'utilisez pas pour prouver qu'un Sudoku a une solution unique.</div>
+  </section>
+
+  <div class="algo">
+    <h2>⚙️ Algorithme pratique de résolution</h2>
+    <ol>
+      <li><strong>Après chaque placement</strong> : actualiser les candidats, puis rechercher les dernières cases, singles apparents et singles cachés.</li>
+      <li><strong>Sans placement</strong> : parcourir les chiffres 1 à 9 pour le balayage croisé et les candidats verrouillés.</li>
+      <li><strong>Sans progrès</strong> : chercher paires, triplets puis, plus rarement, quadruplets.</li>
+      <li><strong>Toujours bloqué</strong> : examiner X-Wing, XY-Wing, XYZ-Wing, Skyscraper et Two-String Kite.</li>
+      <li><strong>Grille très difficile</strong> : Swordfish, coloration ; envisager le rectangle unique uniquement avec garantie d'unicité.</li>
+      <li><strong>Après toute élimination</strong> : revenir à l'étape 1. Une élimination avancée crée souvent un single simple.</li>
+    </ol>
+  </div>
+
+  <div class="checklist">
+    <h2>✅ Contrôle de validité : cinq questions avant d'effacer un candidat</h2>
+    <ul>
+      <li>Ai-je identifié précisément <strong>l'unité ou les unités</strong> concernées ?</li>
+      <li>Les listes de candidats sont-elles <strong>complètes et à jour</strong> ?</li>
+      <li>La condition « <strong>exactement deux/trois/quatre</strong> » porte-t-elle sur les bonnes cases, positions ou chiffres ?</li>
+      <li>La case cible voit-elle réellement les cases nécessaires (ligne, colonne ou bloc) ?</li>
+      <li>Est-ce une conclusion valable <strong>dans tous les cas possibles</strong>, et non une simple supposition ?</li>
+    </ul>
+  </div>
+
+  <div class="training">
+    <h2>🎯 Mini-entraînement sans corrigé immédiat</h2>
+    <div class="q"><strong>A. Pointage.</strong> Dans le bloc inférieur droit, le 2 n'est candidat qu'en L8C7 et L8C9. Peut-on supprimer 2 de L8C4 ? Pourquoi ?
+      <div class="grid-wrap" id="tA"></div>
+      <button class="grid-toggle" data-grid="tA"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="q"><strong>B. Paire cachée.</strong> Sur C5, les seuls emplacements des chiffres 1 et 6 sont L2C5 <span class="candidate">{1,4,6}</span> et L9C5 <span class="candidate">{1,6,8}</span>. Quels candidats retirer ?
+      <div class="grid-wrap" id="tB"></div>
+      <button class="grid-toggle" data-grid="tB"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="q"><strong>C. X-Wing.</strong> Pour le 7, L3 ne l'autorise qu'en C2/C8 et L6 ne l'autorise qu'en C2/C8. Peut-on retirer 7 de L1C2 ? de L3C2 ? de L9C8 ?
+      <div class="grid-wrap" id="tC"></div>
+      <button class="grid-toggle" data-grid="tC"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="q"><strong>D. XY-Wing.</strong> Pivot L5C5 <span class="candidate">{1,2}</span>, aile L5C2 <span class="candidate">{1,9}</span>, aile L8C5 <span class="candidate">{2,9}</span>. Que devient L8C2 <span class="candidate">{3,9}</span> ?
+      <div class="grid-wrap" id="tD"></div>
+      <button class="grid-toggle" data-grid="tD"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+    <div class="q"><strong>E. Faux Swordfish.</strong> L1 : C2/C5 ; L4 : C2/C9 ; L7 : C5/C8/C9 pour le 4. Pourquoi n'est-ce pas le Swordfish annoncé sur C2/C5/C9 ?
+      <div class="grid-wrap" id="tE"></div>
+      <button class="grid-toggle" data-grid="tE"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+    </div>
+
+    <details>
+      <summary>Afficher les réponses</summary>
+      <ul>
+        <li><strong>A :</strong> Oui, si L8C4 porte 2. Le 2 du bloc est nécessairement sur L8 ; hors bloc, L8C4 ne peut donc pas être 2.
+          <div class="grid-wrap" id="taA" data-local="true"></div>
+          <button class="grid-toggle" data-grid="taA"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+        </li>
+        <li><strong>B :</strong> Retirer 4 de L2C5 et 8 de L9C5 : les deux cases deviennent <span class="candidate">{1,6}</span>.
+          <div class="grid-wrap" id="taB" data-local="true"></div>
+          <button class="grid-toggle" data-grid="taB"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+        </li>
+        <li><strong>C :</strong> Oui en L1C2 et L9C8 ; non en L3C2, qui est un sommet du X-Wing.
+          <div class="grid-wrap" id="taC" data-local="true"></div>
+          <button class="grid-toggle" data-grid="taC"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+        </li>
+        <li><strong>D :</strong> L8C2 perd 9 et devient <span class="candidate">{3}</span>.
+          <div class="grid-wrap" id="taD" data-local="true"></div>
+          <button class="grid-toggle" data-grid="taD"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+        </li>
+        <li><strong>E :</strong> L7 autorise aussi C8 : l'union des colonnes vaut <span class="candidate">{2,5,8,9}</span> et non trois colonnes.
+          <div class="grid-wrap" id="taE" data-local="true"></div>
+          <button class="grid-toggle" data-grid="taE"><span class="eye">👁</span> <span class="label">Voir la grille</span></button>
+        </li>
+      </ul>
+    </details>
+  </div>
+
+  <div class="toc">
+    <h2>🚀 Pour aller plus loin</h2>
+    <p style="margin:0;">
+      Ce guide couvre 20 techniques représentatives, pas toutes les variantes existantes :
+      Jellyfish, chaînes XY, AIC (chaînes d'inférences alternées), ALS, BUG+1 et autres formes de rectangles uniques
+      peuvent être utiles sur des grilles encore plus difficiles.
+      L'objectif reste de <strong>justifier chaque élimination</strong>, jamais de deviner.
+    </p>
+  </div>
+
+</div>
+
+<footer>
+  Guide des 20 stratégies du Sudoku — version interactive avec grilles illustratives
+</footer>
+
+<a href="#" class="back-top" title="Retour en haut">↑</a>
+
+<script>
+// ============================================================
+//  1. UTILITAIRES DE COMPILATION
+// ============================================================
+
+function refToIndex(ref) {
+  const m = /^L(\d)C(\d)$/.exec(ref);
+  if (!m) throw new Error('Référence invalide : ' + ref);
+  const r = parseInt(m[1], 10);
+  const c = parseInt(m[2], 10);
+  if (r < 1 || r > 9 || c < 1 || c > 9) {
+    throw new Error('Référence hors grille : ' + ref);
+  }
+  return (r - 1) * 9 + (c - 1);
+}
+
+function indexToRC(i) {
+  return { r: Math.floor(i / 9) + 1, c: (i % 9) + 1 };
+}
+
+function sees(a, b) {
+  const A = indexToRC(a), B = indexToRC(b);
+  if (A.r === B.r) return true;
+  if (A.c === B.c) return true;
+  const br = (x) => Math.floor((x - 1) / 3);
+  const bc = (x) => Math.floor((x - 1) / 3);
+  if (br(A.r) === br(B.r) && bc(A.c) === bc(B.c)) return true;
+  return false;
+}
+
+function compileSpec(spec) {
+  const out = {
+    given: spec.given || '.'.repeat(81),
+    cells: {},
+    legend: spec.legend || 'mixed',
+    caption: spec.caption || ''
+  };
+
+  if (spec.candidates) {
+    for (const [ref, cands] of Object.entries(spec.candidates)) {
+      const idx = refToIndex(ref);
+      out.cells[idx] = { cand: cands.slice(), cls: 'hl-blue' };
+    }
+  }
+
+  if (spec.eliminate) {
+    for (const [ref, cands] of Object.entries(spec.eliminate)) {
+      const idx = refToIndex(ref);
+      if (out.cells[idx]) {
+        out.cells[idx].cls = 'hl-red';
+      } else {
+        out.cells[idx] = { cand: cands.slice(), cls: 'hl-red' };
+      }
+    }
+  }
+
+  if (spec.special) {
+    for (const [ref, cands] of Object.entries(spec.special)) {
+      const idx = refToIndex(ref);
+      out.cells[idx] = { cand: cands.slice(), cls: 'hl-yellow' };
+    }
+  }
+
+  if (spec.roles) {
+    const applyRole = (refOrRefs, cls) => {
+      const refs = Array.isArray(refOrRefs) ? refOrRefs : [refOrRefs];
+      for (const ref of refs) {
+        const idx = refToIndex(ref);
+        if (!out.cells[idx]) {
+          out.cells[idx] = { cand: [], cls };
+        } else {
+          out.cells[idx].cls = cls;
+        }
+      }
+    };
+
+    if (spec.roles.pivot)        applyRole(spec.roles.pivot, 'hl-blue');
+    if (spec.roles.ailes)        applyRole(spec.roles.ailes, 'hl-purple');
+    if (spec.roles.cible)        applyRole(spec.roles.cible, 'hl-red');
+    if (spec.roles.bases)        applyRole(spec.roles.bases, 'hl-blue');
+    if (spec.roles.toits)        applyRole(spec.roles.toits, 'hl-purple');
+    if (spec.roles.paire)        applyRole(spec.roles.paire, 'hl-blue');
+    if (spec.roles.triplet)      applyRole(spec.roles.triplet, 'hl-blue');
+    if (spec.roles.quadruplet)   applyRole(spec.roles.quadruplet, 'hl-blue');
+    if (spec.roles.coins)        applyRole(spec.roles.coins, 'hl-blue');
+    if (spec.roles.cibleSuppl)   applyRole(spec.roles.cibleSuppl, 'hl-yellow');
+  }
+
+  if (spec.colors) {
+    for (const [ref, cls] of Object.entries(spec.colors)) {
+      const idx = refToIndex(ref);
+      if (!out.cells[idx]) out.cells[idx] = { cand: [], cls };
+      else out.cells[idx].cls = cls;
+    }
+  }
+
+  if (spec.hl) {
+    for (const [ref, cls] of Object.entries(spec.hl)) {
+      const idx = refToIndex(ref);
+      if (!out.cells[idx]) {
+        out.cells[idx] = { cand: null, cls };
+      } else {
+        out.cells[idx].cls = cls;
+      }
+    }
+  }
+
+  if (spec.validate) {
+    validateSpec(spec);
+  }
+
+  return out;
+}
+
+function validateSpec(spec) {
+  const errors = [];
+  const idx = refToIndex;
+
+  if (spec.roles && spec.roles.pivot && spec.roles.ailes && spec.roles.ailes.length === 2) {
+    const p = idx(spec.roles.pivot);
+    const [a, b] = spec.roles.ailes.map(idx);
+    if (!sees(p, a)) errors.push(`XY-Wing : pivot ${spec.roles.pivot} ne voit pas l'aile A ${spec.roles.ailes[0]}`);
+    if (!sees(p, b)) errors.push(`XY-Wing : pivot ${spec.roles.pivot} ne voit pas l'aile B ${spec.roles.ailes[1]}`);
+  }
+
+  if (spec.roles && spec.roles.cible && spec.roles.ailes) {
+    const c = idx(spec.roles.cible);
+    for (const a of spec.roles.ailes) {
+      if (!sees(c, idx(a))) {
+        errors.push(`Cible ${spec.roles.cible} ne voit pas l'aile ${a}`);
+      }
+    }
+  }
+
+  if (errors.length) {
+    console.warn('Validation spec :', errors);
+  }
+  return errors;
+}
+
+// ============================================================
+//  2. DESCRIPTION DÉCLARATIVE DES GRILLES
+// ============================================================
+
+const GRIDS = {
+
+  g1: {
+    given: '.......7.' + '.........' + '........7' + '7........' + '.........' + '.........' + '.7.......' + '.........' + '.........',
+    hl: { 'L1C7': 'given', 'L3C9': 'given', 'L4C1': 'given', 'L7C2': 'given' },
+    roles: { cible: 'L2C3' },
+    legend: 'mixed',
+    caption: 'Les 7 en L1C7, L3C9, L4C1 et L7C2 excluent toutes les cases du bloc supérieur gauche sauf L2C3.'
+  },
+  g1b: {
+    given: '.......7.' + '.........' + '........7' + '7........' + '.........' + '.........' + '.7.......' + '.........' + '.........',
+    hl: { 'L1C7': 'given', 'L3C9': 'given', 'L4C1': 'given', 'L7C2': 'given' },
+    roles: { cibleSuppl: ['L2C3', 'L3C1'] },
+    legend: 'yellow',
+    caption: 'Deux cases restent possibles pour le 7 dans le bloc : impossible de conclure.'
+  },
+
+  g2: {
+    given: '.........' + '.........' + '.........' + '123456.89' + '.........' + '.........' + '.........' + '.........' + '.........',
+    roles: { cible: 'L4C7' },
+    legend: 'green',
+    caption: 'La ligne 4 a 8 chiffres placés ; il ne manque que le 7 en L4C7.'
+  },
+  g2b: {
+    given: '.........' + '.........' + '.........' + '123456..9' + '.........' + '.........' + '.........' + '.........' + '.........',
+    roles: { cibleSuppl: ['L4C7', 'L4C8'] },
+    legend: 'yellow',
+    caption: 'Deux cases vides, deux chiffres manquants (3 et 7) : ambiguïté.'
+  },
+
+  g3: {
+    given: '.........' + '.........' + '.........' + '.........' + '....4....' + '.........' + '.........' + '.........' + '.........',
+    roles: { cible: 'L5C5' },
+    legend: 'green',
+    caption: 'L5C5 n\'a plus qu\'un seul candidat possible : 4.'
+  },
+  g3b: {
+    given: '.........' + '.........' + '.........' + '.........' + '.........' + '.........' + '.........' + '.........' + '.........',
+    special: { 'L5C5': [4, 8] },
+    legend: 'yellow',
+    caption: 'Deux candidats (4 et 8) : impossible de trancher.'
+  },
+
+  g4: {
+    given: '.........' + '.........' + '.........' + '.........' + '.........' + '.9.......' + '.........' + '.........' + '.........',
+    roles: { cible: 'L6C2' },
+    legend: 'green',
+    caption: 'Sur la ligne 6, le 9 n\'est candidat qu\'en L6C2.'
+  },
+  g4b: {
+    given: '.........' + '.........' + '.........' + '.........' + '.........' + '.9.....9.' + '.........' + '.........' + '.........',
+    roles: { cibleSuppl: ['L6C2', 'L6C8'] },
+    legend: 'yellow',
+    caption: 'Deux cases autorisent 9 sur la ligne 6 : pas de 9 caché.'
+  },
+
+  g5: {
+    candidates: { 'L2C1': [5], 'L2C3': [5] },
+    eliminate:  { 'L2C5': [5], 'L2C8': [5] },
+    legend: 'blue',
+    caption: 'Les 5 du bloc supérieur gauche sont alignés sur L2 → on élimine 5 de L2C5 et L2C8.'
+  },
+  g5b: {
+    candidates: { 'L2C1': [5], 'L2C3': [5], 'L3C2': [5] },
+    legend: 'blue',
+    caption: 'L3C2 autorise aussi 5 : les candidats ne sont plus alignés sur L2.'
+  },
+
+  g6: {
+    candidates: { 'L5C4': [8], 'L5C6': [8] },
+    eliminate:  { 'L4C5': [8], 'L6C4': [8] },
+    legend: 'blue',
+    caption: 'Les 8 de L5 sont confinés au bloc central → on élimine 8 de L4C5 et L6C4.'
+  },
+  g6b: {
+    candidates: { 'L5C4': [8], 'L5C6': [8], 'L5C9': [8] },
+    legend: 'blue',
+    caption: 'L5C9 autorise aussi 8 : le 8 de L5 n\'est pas confiné au bloc central.'
+  },
+
+  g7: {
+    candidates: { 'L4C2': [3, 8], 'L4C7': [3, 8] },
+    special:    { 'L4C5': [1, 3, 8, 9] },
+    legend: 'mixed',
+    caption: 'L4C2 et L4C7 forment une paire nue {3,8} → L4C5 perd 3 et 8.'
+  },
+  g7b: {
+    special: { 'L4C2': [3, 8], 'L4C7': [3, 8, 9] },
+    legend: 'yellow',
+    caption: 'L4C7 a un candidat supplémentaire (9) : ce n\'est pas une paire nue.'
+  },
+
+  g8: {
+    candidates: { 'L3C6': [2, 4, 7], 'L8C6': [2, 7, 9] },
+    legend: 'blue',
+    caption: 'En C6, 2 et 7 ne sont candidats qu\'en L3C6 et L8C6 → on retire 4 et 9 de ces cases.'
+  },
+  g8b: {
+    candidates: { 'L3C6': [2, 4, 7], 'L8C6': [2, 7, 9] },
+    special:    { 'L5C6': [7] },
+    legend: 'yellow',
+    caption: '7 est aussi candidat en L5C6 : la paire cachée 2/7 n\'est pas établie.'
+  },
+
+  g9: {
+    candidates: { 'L7C1': [1, 4], 'L7C5': [1, 4, 9], 'L7C9': [4, 9] },
+    special:    { 'L7C3': [2, 4, 9] },
+    legend: 'mixed',
+    caption: 'L7C1, L7C5, L7C9 forment un triplet nu {1,4,9} → L7C3 perd 4 et 9.'
+  },
+  g9b: {
+    special: {
+      'L7C1': [1, 4],
+      'L7C5': [1, 4, 8, 9],
+      'L7C9': [4, 9]
+    },
+    legend: 'yellow',
+    caption: 'L7C5 contient aussi 8 : l\'union a 4 chiffres, pas 3.'
+  },
+
+  g10: {
+    candidates: { 'L1C4': [2, 5, 7], 'L5C4': [2, 6, 8], 'L9C4': [5, 8, 9] },
+    legend: 'blue',
+    caption: 'En C4, 2, 5 et 8 ne sont candidats qu\'en L1C4, L5C4 et L9C4 → on nettoie 7, 6 et 9.'
+  },
+  g10b: {
+    candidates: { 'L1C4': [2, 5, 7], 'L5C4': [2, 6, 8], 'L9C4': [5, 8, 9] },
+    special:    { 'L7C4': [8] },
+    legend: 'yellow',
+    caption: '8 est aussi candidat en L7C4 : le triplet caché n\'est pas valide.'
+  },
+
+  g11: {
+    candidates: {
+      'L2C1': [1, 3], 'L2C4': [1, 5], 'L2C6': [3, 7], 'L2C8': [5, 7]
+    },
+    special: { 'L2C9': [2, 5, 7, 8] },
+    legend: 'mixed',
+    caption: 'L2C1, L2C4, L2C6, L2C8 forment un quadruplet nu {1,3,5,7} → L2C9 perd 5 et 7.'
+  },
+  g11b: {
+    candidates: {
+      'L2C1': [1, 3], 'L2C4': [1, 5], 'L2C6': [3, 7], 'L2C8': [5, 7]
+    },
+    special: { 'L2C6': [3, 7, 9] },
+    legend: 'yellow',
+    caption: 'L2C6 contient aussi 9 : l\'union a 5 chiffres, pas 4.'
+  },
+
+  g12: {
+    candidates: {
+      'L1C8': [1, 3, 4], 'L3C8': [3, 6, 8], 'L6C8': [1, 6, 9], 'L9C8': [2, 6, 9]
+    },
+    legend: 'blue',
+    caption: 'En C8, 1, 3, 6 et 9 ne sont candidats qu\'en L1C8, L3C8, L6C8 et L9C8 → on nettoie 4, 8 et 2.'
+  },
+  g12b: {
+    candidates: {
+      'L1C8': [1, 3, 4], 'L3C8': [3, 6, 8], 'L6C8': [1, 6, 9], 'L9C8': [2, 6, 9]
+    },
+    special: { 'L4C8': [9] },
+    legend: 'yellow',
+    caption: '9 est aussi candidat en L4C8 : le quadruplet caché n\'est pas valide.'
+  },
+
+  g13: {
+    candidates: { 'L2C3': [5], 'L2C8': [5], 'L7C3': [5], 'L7C8': [5] },
+    eliminate:  { 'L1C3': [5], 'L4C3': [5], 'L5C8': [5] },
+    legend: 'blue',
+    caption: 'Les 5 de L2 et L7 sont alignés sur C3 et C8 → on élimine 5 de L1C3, L4C3, L5C8.'
+  },
+  g13b: {
+    candidates: { 'L2C3': [5], 'L2C8': [5], 'L7C3': [5], 'L7C8': [5] },
+    special:    { 'L7C5': [5] },
+    legend: 'yellow',
+    caption: 'L7C5 autorise aussi 5 : L7 a 3 positions, le X-Wing n\'existe pas.'
+  },
+  g13c: {
+    candidates: { 'L2C3': [5], 'L2C8': [5], 'L7C3': [5] },
+    special:    { 'L7C9': [5] },
+    legend: 'yellow',
+    caption: 'L2 : C3/C8 ; L7 : C3/C9 → les colonnes ne coïncident pas, pas de X-Wing.'
+  },
+  g13d: {
+    candidates: { 'L2C3': [5], 'L2C8': [5], 'L7C3': [5] },
+    special:    { 'L7C8': [1, 2] },
+    legend: 'yellow',
+    caption: 'L7C8 n\'a pas le candidat 5 : le rectangle n\'est pas un X-Wing.'
+  },
+
+  g14: {
+    roles: {
+      pivot: 'L5C5',
+      ailes: ['L5C2', 'L8C5'],
+      cible: 'L8C2'
+    },
+    special: {
+      'L5C5': [2, 7], 'L5C2': [2, 9], 'L8C5': [7, 9], 'L8C2': [3, 9]
+    },
+    legend: 'mixed',
+    caption: 'Pivot L5C5 {2,7}, ailes L5C2 {2,9} et L8C5 {7,9} → L8C2 perd 9.'
+  },
+  g14b: {
+    roles: {
+      pivot: 'L5C5',
+      ailes: ['L5C2', 'L8C5'],
+      cible: 'L8C2'
+    },
+    special: {
+      'L5C5': [2, 7], 'L5C2': [2, 9], 'L8C5': [7, 9, 4], 'L8C2': [3, 9]
+    },
+    legend: 'yellow',
+    caption: 'L8C5 a 3 candidats {7,9,4} : l\'aile n\'est plus bivalente, le XY-Wing échoue.'
+  },
+
+  g15: {
+    roles: {
+      pivot: 'L5C5',
+      ailes: ['L5C4', 'L4C5'],
+      cible: 'L4C4'
+    },
+    special: {
+      'L5C5': [2, 7, 9], 'L5C4': [2, 9], 'L4C5': [7, 9], 'L4C4': [9]
+    },
+    legend: 'mixed',
+    caption: 'Pivot L5C5 {2,7,9}, ailes L5C4 {2,9} et L4C5 {7,9} → L4C4 perd 9.'
+  },
+  g15b: {
+    roles: {
+      pivot: 'L5C5',
+      ailes: ['L5C4', 'L4C5']
+    },
+    special: {
+      'L5C5': [2, 7, 9], 'L5C4': [2, 9], 'L4C5': [7, 9], 'L5C8': [9]
+    },
+    legend: 'yellow',
+    caption: 'L5C8 ne voit pas l\'aile B (L4C5) : pas d\'élimination.'
+  },
+
+  g16: {
+    roles: {
+      bases: ['L2C2', 'L5C2'],
+      toits: ['L2C7', 'L5C9'],
+      cible: 'L4C7'
+    },
+    special: {
+      'L2C2': [6], 'L5C2': [6], 'L2C7': [6], 'L5C9': [6], 'L4C7': [6]
+    },
+    legend: 'mixed',
+    caption: 'Bases L2C2/L5C2, toits L2C7/L5C9 → L4C7 voit les deux toits, perd 6.'
+  },
+  g16b: {
+    roles: {
+      bases: ['L2C2', 'L5C2'],
+      toits: ['L2C7', 'L5C9'],
+      cible: 'L4C7'
+    },
+    special: {
+      'L2C2': [6], 'L5C2': [6], 'L2C7': [6], 'L5C9': [6], 'L4C7': [6], 'L5C4': [6]
+    },
+    legend: 'yellow',
+    caption: 'L5C4 autorise aussi 6 : le lien fort de L5 est cassé, le Skyscraper échoue.'
+  },
+
+  g17: {
+    roles: {
+      bases: ['L2C2', 'L1C3'],
+      toits: ['L2C8', 'L7C3'],
+      cible: 'L7C8'
+    },
+    special: {
+      'L2C2': [4], 'L2C8': [4], 'L1C3': [4], 'L7C3': [4], 'L7C8': [4]
+    },
+    legend: 'mixed',
+    caption: 'L2 : A=L2C2, B=L2C8 ; C3 : C=L1C3, D=L7C3 → L7C8 voit B et D, perd 4.'
+  },
+  g17b: {
+    roles: {
+      bases: ['L2C2', 'L1C3'],
+      toits: ['L2C8', 'L7C3'],
+      cible: 'L7C8'
+    },
+    special: {
+      'L2C2': [4], 'L2C8': [4], 'L1C3': [4], 'L7C3': [4], 'L7C8': [4], 'L2C5': [4]
+    },
+    legend: 'yellow',
+    caption: 'L2C5 autorise aussi 4 : le lien fort de L2 est cassé, le Two-String Kite échoue.'
+  },
+
+  g18: {
+    candidates: {
+      'L1C2': [8], 'L1C5': [8],
+      'L4C2': [8], 'L4C9': [8],
+      'L7C5': [8], 'L7C9': [8]
+    },
+    eliminate: { 'L2C2': [8], 'L6C5': [8], 'L9C9': [8] },
+    legend: 'blue',
+    caption: 'L1/L4/L7 n\'utilisent que C2/C5/C9 → on élimine 8 de L2C2, L6C5, L9C9.'
+  },
+  g18b: {
+    candidates: {
+      'L1C2': [8], 'L1C5': [8],
+      'L4C2': [8], 'L4C9': [8],
+      'L7C5': [8], 'L7C9': [8]
+    },
+    special: { 'L7C8': [8] },
+    legend: 'yellow',
+    caption: 'L7C8 autorise aussi 8 : l\'union des colonnes fait 4, le Swordfish échoue.'
+  },
+
+  g19: {
+    roles: {
+      pivot: 'L4C2',
+      ailes: ['L5C3'],
+      cible: 'L4C3'
+    },
+    special: {
+      'L4C2': [7], 'L5C3': [7], 'L4C3': [7]
+    },
+    legend: 'mixed',
+    caption: 'A=L4C2, B=L5C3 → la cible L4C3 voit A par ligne et B par colonne : elle perd 7.'
+  },
+  g19b: {
+    roles: {
+      pivot: 'L2C2',
+      ailes: ['L8C8'],
+      cible: 'L4C6'
+    },
+    special: {
+      'L2C2': [7], 'L8C8': [7], 'L4C6': [7]
+    },
+    legend: 'yellow',
+    caption: 'A et B appartiennent à 2 chaînes distinctes : aucune opposition logique établie.'
+  },
+
+  g20: {
+    roles: {
+      paire: ['L2C1', 'L2C4', 'L3C1'],
+      cible: 'L3C4'
+    },
+    special: {
+      'L2C1': [3, 8], 'L2C4': [3, 8], 'L3C1': [3, 8], 'L3C4': [3, 8, 9]
+    },
+    legend: 'mixed',
+    caption: 'L2C1/L2C4/L3C1 forment 3 coins {3,8} ; L3C4 {3,8,9} → sous unicité, L3C4 = 9.'
+  },
+  g20b: {
+    roles: {
+      paire: ['L2C1', 'L2C4', 'L3C1', 'L3C4']
+    },
+    special: {
+      'L2C1': [3, 8], 'L2C4': [3, 8], 'L3C1': [3, 8], 'L3C4': [3, 8]
+    },
+    legend: 'yellow',
+    caption: '4 coins tous {3,8} : rectangle mortel, incohérence dans une grille à solution unique.'
+  },
+  g20c: {
+    roles: {
+      paire: ['L2C2', 'L2C5', 'L5C2'],
+      cible: 'L5C5'
+    },
+    special: {
+      'L2C2': [3, 8], 'L2C5': [3, 8], 'L5C2': [3, 8], 'L5C5': [3, 8, 9]
+    },
+    legend: 'yellow',
+    caption: 'Les 4 coins sont dans 4 blocs différents : le raisonnement d\'unicité ne s\'applique pas.'
+  },
+
+  // ============ MINI-ENTRAÎNEMENT — QUESTIONS ============
+
+  tA: {
+    candidates: { 'L8C7': [2], 'L8C9': [2] },
+    special: { 'L8C4': [2] },
+    legend: 'yellow'
+  },
+  tB: {
+    candidates: { 'L2C5': [1, 4, 6], 'L9C5': [1, 6, 8] },
+    legend: 'blue'
+  },
+  tC: {
+    candidates: { 'L3C2': [7], 'L3C8': [7], 'L6C2': [7], 'L6C8': [7] },
+    special: { 'L1C2': [7], 'L9C8': [7] },
+    legend: 'yellow'
+  },
+  tD: {
+    roles: {
+      pivot: 'L5C5',
+      ailes: ['L5C2', 'L8C5'],
+      cible: 'L8C2'
+    },
+    special: {
+      'L5C5': [1, 2], 'L5C2': [1, 9], 'L8C5': [2, 9], 'L8C2': [3, 9]
+    },
+    legend: 'mixed'
+  },
+  tE: {
+    candidates: {
+      'L1C2': [4], 'L1C5': [4],
+      'L4C2': [4], 'L4C9': [4],
+      'L7C5': [4], 'L7C9': [4]
+    },
+    special: { 'L7C8': [4] },
+    legend: 'yellow'
+  },
+
+  // ============ MINI-ENTRAÎNEMENT — RÉPONSES ============
+
+  taA: {
+    candidates: { 'L8C7': [2], 'L8C9': [2] },
+    eliminate: { 'L8C4': [2] },
+    legend: 'mixed',
+    caption: 'Oui : le 2 du bloc est sur L8, donc L8C4 (hors bloc, sur L8) ne peut pas être 2.'
+  },
+  taB: {
+    special: { 'L2C5': [1, 6], 'L9C5': [1, 6] },
+    colors: { 'L2C5': 'hl-green', 'L9C5': 'hl-green' },
+    legend: 'green',
+    caption: 'Après retrait de 4 (L2C5) et 8 (L9C5), les deux cases deviennent {1,6}.'
+  },
+  taC: {
+    candidates: { 'L3C2': [7], 'L3C8': [7], 'L6C2': [7], 'L6C8': [7] },
+    eliminate: { 'L1C2': [7], 'L9C8': [7] },
+    legend: 'mixed',
+    caption: 'Oui en L1C2 et L9C8 ; non en L3C2, qui est un sommet du X-Wing.'
+  },
+  taD: {
+    roles: {
+      pivot: 'L5C5',
+      ailes: ['L5C2', 'L8C5'],
+      cible: 'L8C2'
+    },
+    special: {
+      'L5C5': [1, 2], 'L5C2': [1, 9], 'L8C5': [2, 9], 'L8C2': [3]
+    },
+    legend: 'mixed',
+    caption: 'L8C2 perd 9 et devient {3}.'
+  },
+  taE: {
+    candidates: {
+      'L1C2': [4], 'L1C5': [4],
+      'L4C2': [4], 'L4C9': [4],
+      'L7C5': [4], 'L7C9': [4]
+    },
+    special: { 'L7C8': [4] },
+    legend: 'yellow',
+    caption: 'L7 autorise aussi C8 : l\'union des colonnes vaut {2,5,8,9} et non trois colonnes.'
+  }
+};
+
+// ============================================================
+//  3. RENDU DES GRILLES
+// ============================================================
+
+function renderCompiledGrid(compiled) {
+  const container = document.createElement('div');
+  container.className = 'sudoku';
+  const given = compiled.given || '.'.repeat(81);
+
+  for (let i = 0; i < 81; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+
+    const spec = compiled.cells[i];
+    if (spec && spec.cand) {
+      cell.classList.add('candidates');
+      if (spec.cls) cell.classList.add(spec.cls);
+      for (let n = 1; n <= 9; n++) {
+        const s = document.createElement('span');
+        s.textContent = n;
+        s.className = spec.cand.includes(n) ? 'on' : 'off';
+        cell.appendChild(s);
+      }
+    } else {
+      const ch = given[i];
+      if (ch && ch !== '.') {
+        cell.textContent = ch;
+        cell.classList.add('given');
+      }
+      if (spec && spec.cls) cell.classList.add(spec.cls);
+    }
+
+    container.appendChild(cell);
+  }
+
+  return container;
+}
+
+// ============================================================
+//  4. TOGGLE GLOBAL + INDIVIDUEL
+// ============================================================
+
+function renderGridOnce(id) {
+  const wrap = document.getElementById(id);
+  if (!wrap || wrap.dataset.rendered) return wrap;
+
+  const spec = GRIDS[id];
+  if (!spec) {
+    console.warn('Grille inconnue :', id);
+    return wrap;
+  }
+
+  const compiled = compileSpec(spec);
+  const gridEl = renderCompiledGrid(compiled);
+  wrap.appendChild(gridEl);
+
+  if (spec.legend) {
+    const legendEl = document.createElement('div');
+    legendEl.className = 'grid-legend';
+    const legends = {
+      blue:   '<span class="lg"><span class="swatch" style="background:#bfdbfe"></span> candidats de la technique</span>',
+      green:  '<span class="lg"><span class="swatch" style="background:#bbf7d0"></span> case solution</span>',
+      yellow: '<span class="lg"><span class="swatch" style="background:#fef08a"></span> case à examiner / ambiguïté</span>',
+      mixed:  '<span class="lg"><span class="swatch" style="background:#bfdbfe"></span> candidats</span>' +
+              '<span class="lg"><span class="swatch" style="background:#ddd6fe"></span> ailes / toits</span>' +
+              '<span class="lg"><span class="swatch" style="background:#fecaca"></span> cible à éliminer</span>'
+    };
+    legendEl.innerHTML = legends[spec.legend] || legends.mixed;
+    wrap.appendChild(legendEl);
+  }
+
+  if (spec.caption) {
+    const capEl = document.createElement('div');
+    capEl.className = 'grid-caption';
+    capEl.textContent = spec.caption;
+    wrap.appendChild(capEl);
+  }
+
+  wrap.dataset.rendered = '1';
+  return wrap;
+}
+
+function updateIndividualButton(id) {
+  const btn = document.querySelector(`.grid-toggle[data-grid="${id}"]`);
+  const wrap = document.getElementById(id);
+  if (!btn || !wrap) return;
+  const isVisible = wrap.classList.contains('visible');
+  const label = btn.querySelector('.label');
+  if (label) {
+    label.textContent = isVisible ? 'Masquer la grille' : 'Voir la grille';
+  }
+}
+
+function setGridVisible(id, visible) {
+  const wrap = document.getElementById(id);
+  if (!wrap) return;
+  if (visible) {
+    renderGridOnce(id);
+    wrap.classList.add('visible');
+  } else {
+    wrap.classList.remove('visible');
+  }
+  updateIndividualButton(id);
+}
+
+function updateGlobalToggle() {
+  const allWraps = document.querySelectorAll('.grid-wrap:not([data-local="true"])');
+  const visibleWraps = document.querySelectorAll('.grid-wrap.visible:not([data-local="true"])');
+  const total = allWraps.length;
+  const visibleCount = visibleWraps.length;
+  const btn = document.getElementById('globalToggle');
+  if (!btn) return;
+
+  const allVisible = visibleCount === total && total > 0;
+  btn.setAttribute('aria-pressed', String(allVisible));
+  btn.querySelector('.label').textContent = allVisible
+    ? 'Masquer toutes les grilles de sudoku'
+    : 'Afficher toutes les grilles de sudoku';
+  btn.querySelector('.count').textContent = `(${visibleCount} / ${total})`;
+}
+
+function toggleAllGrids() {
+  const allWraps = document.querySelectorAll('.grid-wrap:not([data-local="true"])');
+  const visibleCount = document.querySelectorAll('.grid-wrap.visible:not([data-local="true"])').length;
+  const allVisible = visibleCount === allWraps.length && allWraps.length > 0;
+  const target = !allVisible;
+
+  allWraps.forEach(wrap => {
+    setGridVisible(wrap.id, target);
+  });
+
+  updateGlobalToggle();
+}
+
+// ============================================================
+//  5. INITIALISATION
+// ============================================================
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.grid-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.grid;
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+      const isVisible = wrap.classList.contains('visible');
+      setGridVisible(id, !isVisible);
+      updateGlobalToggle();
+    });
+  });
+
+  const globalBtn = document.getElementById('globalToggle');
+  if (globalBtn) {
+    globalBtn.addEventListener('click', toggleAllGrids);
+  }
+
+  updateGlobalToggle();
+});
+</script>
+
+</body>
+</html>
