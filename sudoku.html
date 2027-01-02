@@ -4,6 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Sudoku Zen - Naked Pairs & Triples</title>
+    <script>
+        // thème : choix enregistré, sinon celui du téléphone
+        (function() {
+            var t = null;
+            try { t = localStorage.getItem('sudokuZenTheme'); } catch (e) {}
+            if (t !== 'dark' && t !== 'light') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+        function toggleTheme() {
+            var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', t);
+            try { localStorage.setItem('sudokuZenTheme', t); } catch (e) {}
+        }
+    </script>
     <style>
         :root {
             --bg-color: #f0f4f5;
@@ -25,8 +39,7 @@
             --cell: calc(var(--grid) / 9);
         }
 
-        @media (prefers-color-scheme: dark) {
-            :root {
+        :root[data-theme="dark"] {
                 --bg-color: #121212;
                 --container-bg: #1e1e1e;
                 --text-color: #e0e0e0;
@@ -42,8 +55,7 @@
                 --note-highlight-bg: #0d47a1;
                 --note-highlight-text: #bbdefb;
                 --shadow: rgba(0,0,0,0.4);
-            }
-        }
+            color-scheme: dark; }
 
         body { font-family: sans-serif; text-align: center; background: var(--bg-color); color: var(--text-color); margin: 0; padding: 10px; user-select: none; -webkit-touch-callout: none; }
         .container { width: var(--grid); margin: 0 auto; }
@@ -66,7 +78,7 @@
         .error-red { color: #ff5252 !important; }
         /* Chiffre sans doublon visible, mais différent de la solution */
         .error-wrong { color: #ef6c00 !important; text-decoration: underline wavy; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-        @media (prefers-color-scheme: dark) { .error-wrong { color: #ffa726 !important; } }
+        :root[data-theme="dark"] .error-wrong { color: #ffa726 !important; }
         #time.penalty { animation: penaltyFlash 1.2s ease-out; }
         @keyframes penaltyFlash { 0%, 60% { background: #ef6c00; } 100% { background: #333; } }
         
@@ -88,7 +100,7 @@
 
         .note-highlight { color: #e65100; font-weight: 900; }
         .selected .note-highlight { color: #ffcc80; }
-        @media (prefers-color-scheme: dark) { .note-highlight { color: #ffa726; } }
+        :root[data-theme="dark"] .note-highlight { color: #ffa726; }
 
         /* Sélecteur de niveau : contrôle segmenté pleine largeur */
         .top-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -109,7 +121,7 @@
 
         #viewBtn.view-on { background: #ff9800; color: #fff; border-color: #e65100; }
         .cell.num-view { color: #e65100; }
-        @media (prefers-color-scheme: dark) { .cell.num-view { color: #ffa726; } }
+        :root[data-theme="dark"] .cell.num-view { color: #ffa726; }
         .btn-active { background: #4CAF50 !important; color: white !important; border-color: #2e7d32 !important; }
 
         .controls { margin-top: 15px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: var(--grid); margin-left: auto; margin-right: auto; }
@@ -143,11 +155,19 @@
         .controls button.armed-digit { background: var(--selected-bg); color: #fff; border: 3px solid #90caf9; }
         .controls button.armed-note { border: 3px dashed var(--selected-bg); }
         .notes-grid span.removing { color: #ff9800; font-weight: 900; animation: removeNote 2s ease-in forwards; }
-        @keyframes removeNote { 0% { transform: scale(1); opacity: 1; } 40% { transform: scale(1.7); opacity: 1; } 100% { transform: scale(0.2); opacity: 0; } }
-        .top-btns.help-btns { display: grid; grid-template-columns: repeat(5, 1fr); }
+        @keyframes removeNote { 0% { transform: scale(1); opacity: 1; } 20%, 75% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(0.2); opacity: 0; } }
+        .top-btns.help-btns { display: grid; grid-template-columns: repeat(4, 1fr); }
+        .notes-grid span.key { color: #1b8a2f; font-weight: 900; transform: scale(1.5); }
+        :root[data-theme="dark"] .notes-grid span.key { color: #00e676; }
+        .notes-grid span.other { font-weight: 900; transform: scale(1.5); }
+        .footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; font-size: 10px; opacity: 0.6; }
+        .footer a { text-decoration: none; }
+        .footer button, .footer a { border: 1px solid var(--cell-border); border-radius: 8px; background: var(--btn-bg); color: var(--btn-text); font-size: 11px; padding: 4px 10px; }
+        .top-btns button:disabled { opacity: 0.4; background: var(--btn-bg) !important; color: var(--btn-text) !important; border-color: var(--cell-border) !important; }
+        .confetti { position: fixed; top: -14px; width: 8px; height: 13px; pointer-events: none; z-index: 300; animation: confettiFall linear forwards; }
+        @keyframes confettiFall { to { transform: translate(var(--drift), 105vh) rotate(var(--spin)); } }
         #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: rgba(0,0,0,0.8); color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 150; }
         #toast.show { opacity: 1; }
-        #win-msg { display: none; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 80%; background: rgba(46, 125, 50, 0.95); color: white; padding: 20px 40px; border-radius: 15px; font-size: 24px; font-weight: bold; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
     </style>
 </head>
 <body>
@@ -178,8 +198,10 @@
             <button id="pointingBtn" onclick="togglePointing()" title="Paires et triplets pointants">Pointants</button>
             <button id="xwingBtn" onclick="toggleXWing()">X-Wing</button>
             <button id="xyBtn" onclick="toggleXY()">XY-Wing</button>
+            <button id="swordBtn" onclick="toggleExtra('sf')">Swordfish</button>
+            <button id="xchainBtn" onclick="toggleExtra('xc')">X-Chain</button>
+            <button id="xychainBtn" onclick="toggleExtra('xyc')">XY-Chain</button>
             <button id="remoteBtn" onclick="toggleRemote()">Chaînes paires</button>
-            <button onclick="openLog()">Journal</button>
             <button id="viewBtn" onclick="viewOnly()" title="Désélectionner pour visualiser un chiffre">👁 Voir</button>
         </div>
 
@@ -196,7 +218,7 @@
             <button class="btn-undo" onclick="undoMove()" title="Retour en arrière">↶</button>
         </div>
 
-        <div id="win-msg">Félicitations ! Réussite ✨</div>
+        <div class="footer"><button onclick="toggleTheme()">🌓 Sombre / clair</button><button onclick="openLog()">Journal</button><a href="./Guide_sudoku.html">Stratégies</a><span>Sudoku Zen v38</span></div>
     </div>
 
 
@@ -244,13 +266,9 @@
         if (clearAll) resetManualNotes();
         document.getElementById('mode-auto').className = (m === 'auto') ? 'btn-active' : '';
         // Les options Paire nue / Triplet nu n'agissent que sur les candidats automatiques
-        var dim = (m === 'auto') ? '' : '0.45';
-        document.getElementById('nakedPairBtn').style.opacity = dim;
-        document.getElementById('nakedTripleBtn').style.opacity = dim;
-        document.getElementById('remoteBtn').style.opacity = dim;
-        document.getElementById('pointingBtn').style.opacity = dim;
-        document.getElementById('xwingBtn').style.opacity = dim;
-        document.getElementById('xyBtn').style.opacity = dim;
+        // hors Auto : aides non cliquables ; la sélection est mémorisée et réapparaît au retour en Auto
+        ['nakedPairBtn', 'nakedTripleBtn', 'pointingBtn', 'xwingBtn', 'xyBtn', 'swordBtn', 'xchainBtn', 'xychainBtn', 'remoteBtn']
+            .forEach(function(id) { document.getElementById(id).disabled = (m !== 'auto'); });
         clearChainDrawing();
         updateAllNotes();
     }
@@ -347,7 +365,30 @@
         span.className = '';
     }
 
+    // Chiffres clés des cases de la ligne bleue, affichés en vert
+    function markKeys(ch) {
+        document.querySelectorAll('.notes-grid span.key, .notes-grid span.other').forEach(function(x) { x.classList.remove('key', 'other'); });
+        if (!ch) return;
+        var keys = ch.pair || [].concat.apply([], ch.removed);
+        if (ch.fish) { // X-Wing / Swordfish : les autres places du chiffre, agrandies sans couleur
+            for (var i = 0; i < 81; i++) {
+                if (ch.path.indexOf(i) !== -1 || ch.targets.indexOf(i) !== -1) continue;
+                var cl = document.getElementById('c-' + Math.floor(i / 9) + '-' + (i % 9));
+                var sp = cl.querySelector('.notes-grid') && noteSpan(i, ch.fish);
+                if (sp && sp.innerHTML !== '') sp.classList.add('other');
+            }
+        }
+        ch.path.forEach(function(x) {
+            keys.forEach(function(d) {
+                var cell = document.getElementById('c-' + Math.floor(x / 9) + '-' + (x % 9));
+                var span = cell.querySelector('.notes-grid') && noteSpan(x, d);
+                if (span && span.innerHTML !== '') span.classList.add('key');
+            });
+        });
+    }
+
     function clearChainDrawing() {
+        markKeys(null);
         pendingSpans.forEach(dropSpan);
         pendingSpans = [];
         chainTimers.forEach(clearTimeout);
@@ -357,6 +398,7 @@
     }
 
     function drawChain(ch) {
+        markKeys(ch);
         var old = document.getElementById('chainSvg');
         if (old) old.remove();
         var box = document.getElementById('sudokuTable').getBoundingClientRect();
@@ -407,7 +449,41 @@
                 add('polyline', { points: mid(e) + ' ' + mid(x), fill: 'none', stroke: '#ff9800', 'stroke-width': 3, 'stroke-dasharray': '7 5', 'class': 'link-seen' });
             });
         });
-        add('polyline', { points: (ch.closed || (ch.path.length === 3 && ch.naked) ? ch.path.concat(ch.path[0]) : ch.path).map(mid).join(' '), fill: 'none', stroke: '#2196F3', 'stroke-width': 4, 'stroke-linejoin': 'round', pathLength: 1, 'class': 'link-chain' });
+        // Tracé bleu orienté vers les cases cibles, avec des pointes de flèche
+        var pt = function(x) { return mid(x).split(',').map(Number); };
+        var gap = function(x) { // distance à la cible la plus proche
+            return Math.min.apply(null, ch.targets.map(function(t) { return Math.hypot(pt(x)[0] - pt(t)[0], pt(x)[1] - pt(t)[1]); }));
+        };
+        var blue = document.createElementNS(ns, 'g');
+        blue.setAttribute('opacity', 0.65);
+        svg.appendChild(blue);
+        function arrow(cells) {
+            add('polyline', { points: cells.map(mid).join(' '), fill: 'none', stroke: '#2196F3', 'stroke-width': 3, 'stroke-linejoin': 'round', pathLength: 1, 'class': 'link-chain' });
+            blue.appendChild(svg.lastChild);
+            for (var k = 1; k < cells.length; k++) {
+                var p = pt(cells[k - 1]), q = pt(cells[k]), angle = Math.atan2(q[1] - p[1], q[0] - p[0]);
+                var tipX = p[0] + (q[0] - p[0]) * 0.6, tipY = p[1] + (q[1] - p[1]) * 0.6;
+                var wing = function(side) { return (tipX - 13 * Math.cos(angle + side)) + ',' + (tipY - 13 * Math.sin(angle + side)); };
+                add('polygon', { points: tipX + ',' + tipY + ' ' + wing(0.5) + ' ' + wing(-0.5), fill: '#2196F3', 'class': 'link-seen' });
+            }
+        }
+        if (ch.fish) { // X-Wing / Swordfish : contour discret, puis flèches le long des rangées impactées
+            add('polygon', { points: ch.path.map(mid).join(' '), fill: 'none', stroke: '#2196F3', 'stroke-width': 3 });
+            blue.appendChild(svg.lastChild);
+            ch.zones.forEach(function(zone) {
+                var cells = zone.filter(function(x) { return ch.path.indexOf(x) !== -1; });
+                var hit = ch.targets.filter(function(x) { return zone.indexOf(x) !== -1; });
+                var after = hit.filter(function(x) { return x > cells[cells.length - 1]; }).length;
+                var before = hit.filter(function(x) { return x < cells[0]; }).length;
+                if (before > after) cells.reverse();
+                arrow(cells);
+            });
+        } else {
+            var way = ch.path.slice();
+            if (gap(way[0]) < gap(way[way.length - 1])) way.reverse();
+            if (ch.naked && way.length === 3) way.push(way[0]);
+            arrow(way);
+        }
         document.body.appendChild(svg);
     }
 
@@ -521,7 +597,7 @@
                         var targets = zones[0].concat(zones[1]).filter(function(x) { return corners.indexOf(x) === -1 && has(x); });
                         if (!targets.length) continue;
                         removeDigit(g, targets, d);
-                        found.push({ naked: true, closed: true, path: corners, targets: targets, zones: zones,
+                        found.push({ fish: d, naked: true, closed: true, path: corners, targets: targets, zones: zones,
                             removed: targets.map(function() { return [d]; }), label: 'X-Wing ' + d });
                     }
                 }
@@ -554,6 +630,119 @@
             }
         }
         return found;
+    }
+
+    // --- Swordfish : comme le X-Wing, mais sur trois lignes et trois colonnes ---
+    function applySwordfish(g) {
+        var found = [];
+        [0, 1].forEach(function(dir) {
+            var cross = 1 - dir;
+            var pos = function(x) { return dir === 0 ? x % 9 : Math.floor(x / 9); };
+            for (var d = 1; d <= 9; d++) {
+                var has = function(x) { return cellNotes(g, x).indexOf(d) !== -1; };
+                for (var a = 0; a < 7; a++) for (var b = a + 1; b < 8; b++) for (var c = b + 1; c < 9; c++) {
+                    var lines = [a, b, c].map(function(i) { return LOGIC_UNITS[3 * i + dir].filter(has); });
+                    if (!lines.every(function(l) { return l.length === 2 || l.length === 3; })) continue;
+                    var base = lines[0].concat(lines[1], lines[2]);
+                    var covers = base.map(pos).filter(function(v, i, all) { return all.indexOf(v) === i; });
+                    if (covers.length !== 3) continue;
+                    var zones = covers.map(function(v) { return LOGIC_UNITS[3 * v + cross]; });
+                    var targets = zones[0].concat(zones[1], zones[2]).filter(function(x) { return base.indexOf(x) === -1 && has(x); });
+                    if (!targets.length) continue;
+                    removeDigit(g, targets, d);
+                    found.push({ fish: d, naked: true, path: lines[0].concat(lines[1].slice().reverse(), lines[2]), targets: targets, zones: zones,
+                        removed: targets.map(function() { return [d]; }), label: 'Swordfish ' + d });
+                }
+            }
+        });
+        return found;
+    }
+
+    // Applique les chaînes trouvées, les plus courtes d'abord : d est retiré des cases voyant les deux extrémités
+    function useChains(g, chains, found, name) {
+        chains.sort(function(x, y) { return x.path.length - y.path.length; });
+        chains.forEach(function(ch) {
+            var targets = [];
+            for (var t = 0; t < 81; t++) {
+                if (ch.path.indexOf(t) === -1 && sees(t, ch.path[0]) && sees(t, ch.path[ch.path.length - 1]) && cellNotes(g, t).indexOf(ch.d) !== -1) targets.push(t);
+            }
+            if (!targets.length) return;
+            removeDigit(g, targets, ch.d);
+            found.push({ path: ch.path, targets: targets, removed: targets.map(function() { return [ch.d]; }),
+                label: name + ' : retrait du ' + ch.d });
+        });
+    }
+
+    // X-Chain : un seul chiffre, liens forts et faibles alternés, commençant et finissant par un lien fort
+    function applyXChain(g) {
+        var found = [];
+        for (var d = 1; d <= 9; d++) {
+            var has = function(x) { return cellNotes(g, x).indexOf(d) !== -1; };
+            var cells = [], strong = {}, chains = [];
+            for (var i = 0; i < 81; i++) if (has(i)) { cells.push(i); strong[i] = []; }
+            LOGIC_UNITS.forEach(function(u) {
+                var two = u.filter(has);
+                if (two.length === 2) { strong[two[0]].push(two[1]); strong[two[1]].push(two[0]); }
+            });
+            cells.forEach(function(start) {
+                var queue = [[start]], seen = {};
+                for (var q = 0; q < queue.length; q++) {
+                    var path = queue[q], x = path[path.length - 1], useStrong = path.length % 2 === 1;
+                    (useStrong ? strong[x] : cells.filter(function(y) { return sees(x, y); })).forEach(function(y) {
+                        var key = y + '-' + (path.length + 1) % 2;
+                        if (seen[key] || path.indexOf(y) !== -1) return;
+                        seen[key] = true;
+                        var next = path.concat(y);
+                        queue.push(next);
+                        if (useStrong && next.length >= 4 && start < y) chains.push({ path: next, d: d });
+                    });
+                }
+            });
+            useChains(g, chains, found, 'X-Chain');
+        }
+        return found;
+    }
+
+    // XY-Chain : suite de cases à deux candidats ; l'une des deux extrémités contient forcément d
+    function applyXYChain(g) {
+        var found = [], bi = [];
+        for (var i = 0; i < 81; i++) if (cellNotes(g, i).length === 2) bi.push(i);
+        for (var d = 1; d <= 9; d++) {
+            var chains = [];
+            bi.forEach(function(start) {
+                var n = cellNotes(g, start);
+                if (n.indexOf(d) === -1) return;
+                var queue = [{ path: [start], carry: n[0] === d ? n[1] : n[0] }], seen = {};
+                for (var q = 0; q < queue.length; q++) {
+                    var cur = queue[q], x = cur.path[cur.path.length - 1];
+                    bi.forEach(function(y) {
+                        var m = cellNotes(g, y);
+                        if (!sees(x, y) || m.length !== 2 || m.indexOf(cur.carry) === -1 || cur.path.indexOf(y) !== -1) return;
+                        var carry = m[0] === cur.carry ? m[1] : m[0];
+                        if (seen[y + '-' + carry]) return;
+                        seen[y + '-' + carry] = true;
+                        var next = cur.path.concat(y);
+                        queue.push({ path: next, carry: carry });
+                        if (carry === d && next.length >= 3 && start < y) chains.push({ path: next, d: d });
+                    });
+                }
+            });
+            useChains(g, chains, found, 'XY-Chain');
+        }
+        return found;
+    }
+
+    var EXTRAS = {
+        sf: { btn: 'swordBtn', name: 'Swordfish', run: applySwordfish, active: false, last: [] },
+        xc: { btn: 'xchainBtn', name: 'X-Chain', run: applyXChain, active: false, last: [] },
+        xyc: { btn: 'xychainBtn', name: 'XY-Chain', run: applyXYChain, active: false, last: [] }
+    };
+
+    function toggleExtra(key) {
+        if (inputMode !== 'auto') { showToast('Activez d\u2019abord le mode Auto'); return; }
+        var h = EXTRAS[key];
+        h.active = !h.active;
+        toggleHelp(h.active, h.btn, function() { return h.last; }, h.name);
     }
 
     function toggleHelp(active, id, list, name) {
@@ -1183,7 +1372,7 @@
             localStorage.setItem(SAVE_KEY, JSON.stringify({
                 v: 1, base: currentBase, diff: currentDiff, sec: sec, fixed: fixed, sol: sol, vals: vals,
                 notes: packNotes(manualNotes), history: hist,
-                mode: inputMode, np: nakedPairActive, nt: nakedTripleActive, rp: remoteActive, pg: pointingActive, xw: xwingActive, xy: xyActive
+                mode: inputMode, np: nakedPairActive, nt: nakedTripleActive, rp: remoteActive, pg: pointingActive, xw: xwingActive, xy: xyActive, ex: Object.keys(EXTRAS).filter(function(k) { return EXTRAS[k].active; })
             }));
         } catch (e) { /* stockage indisponible : on ignore */ }
     }
@@ -1224,6 +1413,11 @@
         xyActive = !!d.xy;
         document.getElementById('xwingBtn').className = xwingActive ? 'btn-active' : '';
         document.getElementById('xyBtn').className = xyActive ? 'btn-active' : '';
+        Object.keys(EXTRAS).forEach(function(k) {
+            var h = EXTRAS[k];
+            h.active = (d.ex || []).indexOf(k) !== -1;
+            document.getElementById(h.btn).className = h.active ? 'btn-active' : '';
+        });
         remoteActive = !!d.rp;
         document.getElementById('remoteBtn').className = remoteActive ? 'btn-active' : '';
         setMode(d.mode === 'notes' || d.mode === 'auto' ? d.mode : 'digit');
@@ -1256,6 +1450,7 @@
 
     function buildGame(d, preset) {
         currentDiff = d;
+        clearConfetti();
         setArmed(null);
         clearChainDrawing();
         sec = 0;
@@ -1857,6 +2052,7 @@
         lastPointing = [];
         lastXWing = [];
         lastXY = [];
+        Object.keys(EXTRAS).forEach(function(k) { EXTRAS[k].last = []; });
         do {
         countBefore = countNotes();
 
@@ -1958,6 +2154,10 @@
         if (pointingActive) lastPointing = lastPointing.concat(applyPointing(gridNotes));
         if (xwingActive) lastXWing = lastXWing.concat(applyXWing(gridNotes));
         if (xyActive) lastXY = lastXY.concat(applyXYWing(gridNotes));
+        Object.keys(EXTRAS).forEach(function(k) {
+            var h = EXTRAS[k];
+            if (h.active) h.last = h.last.concat(h.run(gridNotes));
+        });
         if (remoteActive) lastChains = lastChains.concat(applyRemotePairs(gridNotes));
         } while (countNotes() < countBefore);
 
@@ -2022,6 +2222,28 @@
         return vD ? vD.innerHTML : "";
     }
 
+    function clearConfetti() {
+        document.querySelectorAll('.confetti').forEach(function(x) { x.remove(); });
+    }
+
+    // Pluie de confettis à la réussite
+    function launchConfetti() {
+        var colors = ['#f44336', '#ff9800', '#ffeb3b', '#4caf50', '#2196f3', '#9c27b0', '#00e5ff'];
+        clearConfetti();
+        for (var i = 0; i < 150; i++) {
+            var c = document.createElement('div');
+            c.className = 'confetti';
+            c.style.left = Math.random() * 100 + 'vw';
+            c.style.background = colors[i % colors.length];
+            c.style.animationDuration = (2.5 + Math.random() * 2) + 's';
+            c.style.animationDelay = (Math.random() * 2) + 's';
+            c.style.setProperty('--drift', (Math.random() * 120 - 60) + 'px');
+            c.style.setProperty('--spin', (Math.random() * 1440 - 720) + 'deg');
+            c.addEventListener('animationend', function() { this.remove(); });
+            document.body.appendChild(c);
+        }
+    }
+
     function checkWin() {
         var full = true, error = false;
         for (var r = 0; r < 9; r++) {
@@ -2035,7 +2257,7 @@
             var winMsg = document.getElementById('win-msg');
             if (winMsg) winMsg.style.display = 'block'; 
             clearInterval(timer); 
-            if (!gameWon) logExtremeWin();   // une seule inscription par partie
+            if (!gameWon) { logExtremeWin(); launchConfetti(); }   // une seule fois par partie
             gameWon = true;
             clearSavedGame();
         }
